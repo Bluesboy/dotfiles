@@ -253,6 +253,14 @@
       state: present
     become: true
 
+  - name: "Install the Noctalia AI Usage plugin dependency"
+    kewlfft.aur.aur:
+      name: ai-usagebar-bin
+      use: "{{ aur_helper }}"
+      state: present
+    become: true
+    become_user: "{{ aur_builder_user }}"
+
   - name: "Install Show Me The Key"
     community.general.pacman:
       name: showmethekey # A screenkey alternative that works under Wayland via libinput
