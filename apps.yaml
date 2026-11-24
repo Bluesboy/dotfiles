@@ -271,3 +271,11 @@
       state: present
     become: true
     become_user: "{{ aur_builder_user }}"
+
+  - name: "Install Superseedr"
+    kewlfft.aur.aur:
+      name: superseedr-bin # A BitTorrent Client in your Terminal
+      use: "{{ aur_helper }}"
+      state: present
+    become: true
+    become_user: "{{ aur_builder_user }}"
