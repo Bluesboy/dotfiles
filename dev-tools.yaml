@@ -355,7 +355,7 @@
       - flux-bin # Open and extensible continuous delivery solution for Kubernetes
       - flux-operator # GitOps on Autopilot Mode
       - google-cloud-cli # A set of command-line tools for the Google Cloud Platform. Includes gcloud (with beta and alpha commands), gsutil, and bq.
-      - google-cloud-cli-gke-gcloud-auth-plugin # A google-cloud-sdk component that provides a kubectl authentication plugin for GKE.
+      - gke-gcloud-auth-plugin # Kubernetes client-go credential plugin for Google Kubernetes Engine
       - google-cloud-cli-gsutil # Cloud Storage Command Line Tool: gsutil is not the recommended CLI for Cloud Storage
       - helm-ls-bin # Language server for Helm
       - k0sctl # A bootstrapping and management tool for k0s clusters.
