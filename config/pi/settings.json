@@ -81,7 +81,7 @@
     "npm:pi-powerline-footer",
     "npm:@aleradev12/pi-model-picker@1.0.3"
   ],
-  "lastChangelogVersion": "1.6.0",
+  "lastChangelogVersion": "1.7.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0"
   }

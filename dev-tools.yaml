@@ -446,7 +446,7 @@
       - crush-bin # A powerful terminal-based AI assistant for developers, providing intelligent coding assistance directly in your terminal.
       - herdr # Terminal workspace manager for AI coding agents
       - openai-codex-bin # Arch Linux package for OpenAI's Codex CLI - Auto Updated
-      - opencode-bin # The AI coding agent built for the terminal.
+      - opencode # The open source coding agent
       - opencode-qwencode-oauth # Qwen OAuth authentication plugin for opencode with multi-account rotation
       - pi # AI coding agent for the terminal — minimal, extensible and optimized for tool use
       - qwen-code-bin # Open-source AI agent based on Gemini CLI by QwenLM
