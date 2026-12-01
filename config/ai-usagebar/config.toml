@@ -1,0 +1,8 @@
+# OpenCode Go limits are reported by ai-usagebar's opencode-go provider.
+# The credential is supplied at runtime by the ai-usagebar wrapper in
+# ~/.local/bin, which reads a fresh access token from the OpenCode Console
+# CLI (`opencode-console token`) and exports it as OPENCODE_GO_API_KEY.
+# The token is never stored in this file.
+[opencode-go]
+enabled = true
+api_key_env = "OPENCODE_GO_API_KEY"

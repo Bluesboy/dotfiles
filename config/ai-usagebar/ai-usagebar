@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Wrapper for /usr/bin/ai-usagebar that supplies a fresh OpenCode Console
+# access token so the opencode-go provider can report Go limits. The Console
+# CLI owns OAuth refresh; this wrapper only reads its token and never stores
+# it. An explicitly set OPENCODE_GO_API_KEY wins over the Console token.
+set -u
+
+if [ -z "${OPENCODE_GO_API_KEY:-}" ]; then
+  console_bin="${OPENCODE_CONSOLE_BIN:-$HOME/.local/share/opencode-console/cli/opencode-console}"
+  if [ -x "$console_bin" ]; then
+    token="$("$console_bin" token 2>/dev/null)"
+    if [ -n "$token" ]; then
+      export OPENCODE_GO_API_KEY="$token"
+    fi
+  fi
+fi
+
+exec /usr/bin/ai-usagebar "$@"

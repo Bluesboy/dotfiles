@@ -40,8 +40,8 @@ end = ["media", "ai_usage", "noctalia/screen_recorder:recorder", "tray", "notifi
 
 [widget.ai_usage]
 type = "felipeartur/ai-usagebar:bar"
-provider_limit = 2
-auto_providers = ["anthropic", "openai"]
+auto_providers = ["anthropic", "openai", "opencode-go"]
+provider_limit = 3
 
 [widget.keyboard_layout]
 show_glyph = false

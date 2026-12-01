@@ -288,6 +288,25 @@
       dest: "{{ ansible_facts['user_dir'] }}/.config/noctalia/config.toml"
       state: link
 
+  - name: "Create the ai-usagebar configuration directory"
+    ansible.builtin.file:
+      path: "{{ ansible_facts['user_dir'] }}/.config/ai-usagebar"
+      state: directory
+      mode: "0755"
+
+  - name: "Symlink ai-usagebar configuration"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/ai-usagebar/config.toml"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/ai-usagebar/config.toml"
+      state: link
+
+  - name: "Symlink the ai-usagebar wrapper"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/ai-usagebar/ai-usagebar"
+      dest: "{{ ansible_facts['user_dir'] }}/.local/bin/ai-usagebar"
+      state: link
+      mode: "0755"
+
   - name: "Symlink the Noctalia user unit"
     ansible.builtin.file:
       src: "{{ playbook_dir }}/config/systemd/user/noctalia.service"
