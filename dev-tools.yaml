@@ -359,6 +359,7 @@
       - google-cloud-cli-gsutil # Cloud Storage Command Line Tool: gsutil is not the recommended CLI for Cloud Storage
       - helm-ls-bin # Language server for Helm
       - k0sctl # A bootstrapping and management tool for k0s clusters.
+      - k3sup # A tool to bootstrap K3s over SSH in < 60s
       - kcl-lang # KCL Programming Language
       - krew # Krew is the package manager for kubectl plugins
       - popeye # Kubernetes cluster resource sanitizer

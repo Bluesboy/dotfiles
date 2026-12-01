@@ -1,0 +1,82 @@
+#!/usr/bin/env ansible-playbook
+---
+- name: "Configure LAN bridge netfilter behavior"
+  hosts: localhost
+  tasks:
+  - name: "Install persistent bridge sysctl settings"
+    ansible.builtin.copy:
+      src: "{{ playbook_dir }}/config/sysctl.d/99-lan-bridge.conf"
+      dest: /etc/sysctl.d/99-lan-bridge.conf
+      owner: root
+      group: root
+      mode: "0644"
+    become: true
+
+  - name: "Install bridge module sysctl rule"
+    ansible.builtin.copy:
+      src: "{{ playbook_dir }}/config/udev/rules.d/99-lan-bridge-sysctl.rules"
+      dest: /etc/udev/rules.d/99-lan-bridge-sysctl.rules
+      owner: root
+      group: root
+      mode: "0644"
+    become: true
+    notify: "Reload udev rules"
+
+  - name: "Check whether bridge netfilter is loaded"
+    ansible.builtin.stat:
+      path: /proc/sys/net/bridge/bridge-nf-call-iptables
+    register: lan_bridge_sysctl
+
+  - name: "Read bridge sysctl values"
+    ansible.builtin.command:
+      argv: [sysctl, -n, net.bridge.bridge-nf-call-iptables, net.bridge.bridge-nf-call-ip6tables]
+    changed_when: false
+    register: lan_bridge_values
+    when: lan_bridge_sysctl.stat.exists
+    become: true
+
+  - name: "Apply IPv4 and IPv6 bridge sysctl settings"
+    ansible.builtin.command:
+      argv:
+      - /usr/lib/systemd/systemd-sysctl
+      - --strict
+      - --prefix=/net/bridge/bridge-nf-call-iptables
+      - --prefix=/net/bridge/bridge-nf-call-ip6tables
+    when: lan_bridge_sysctl.stat.exists and lan_bridge_values.stdout_lines != ['0', '0']
+    changed_when: true
+    become: true
+
+  - name: "Check old Docker bridge service"
+    ansible.builtin.stat:
+      path: /etc/systemd/system/lan-bridge-forward.service
+    register: old_bridge_service
+    become: true
+
+  - name: "Disable old Docker bridge service"
+    ansible.builtin.systemd:
+      name: lan-bridge-forward.service
+      enabled: false
+      state: stopped
+    when: old_bridge_service.stat.exists
+    become: true
+
+  - name: "Remove old Docker bridge files"
+    ansible.builtin.file:
+      path: "{{ item }}"
+      state: absent
+    loop:
+    - /etc/systemd/system/lan-bridge-forward.service
+    - /usr/local/libexec/lan-bridge-forward
+    become: true
+    notify: "Reload systemd"
+
+  handlers:
+  - name: "Reload systemd"
+    ansible.builtin.systemd:
+      daemon_reload: true
+    become: true
+
+  - name: "Reload udev rules"
+    ansible.builtin.command: udevadm control --reload
+    changed_when: true
+    become: true

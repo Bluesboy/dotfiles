@@ -14,5 +14,7 @@
   import_playbook: apps.yaml
 - name: "Virtualization Utilities and Tools"
   import_playbook: virt.yaml
+- name: "LAN bridge forwarding"
+  import_playbook: lan-bridge-network.yaml
 - name: "Other Apps"
   import_playbook: misc.yaml

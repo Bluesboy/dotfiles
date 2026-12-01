@@ -1,0 +1,2 @@
+# The sysctl keys may not exist when systemd-sysctl runs during early boot.
+ACTION=="add", SUBSYSTEM=="module", KERNEL=="br_netfilter", RUN+="/usr/lib/systemd/systemd-sysctl --prefix=/net/bridge/bridge-nf-call-iptables --prefix=/net/bridge/bridge-nf-call-ip6tables"

@@ -37,6 +37,10 @@
 - Do not execute privileged or destructive system operations without explicit user approval.
 - Keep changes minimal; do not reformat or refactor unrelated files.
 
+## YAML
+
+- Align block sequence markers with their parent mapping key; do not add an extra two-space indent to lists. More specific project instructions take precedence.
+
 ## Safety
 
 - Never read, print, copy or modify credentials, tokens, private keys, authentication stores or session files unless the user explicitly requests it.
