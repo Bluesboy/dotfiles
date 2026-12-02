@@ -2,6 +2,7 @@
 config/mpv/watch_later
 config/tmux/plugins/
 config/lazygit/state.yml
+config/lazygit/state.yml.lock
 roles
 btop.log
 config/yazi/plugins/*
