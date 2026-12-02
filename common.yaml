@@ -97,6 +97,10 @@
     kewlfft.aur.aur:
       upgrade: true
       use: "{{ aur_helper }}"
+      # libsoup2 declares CheckDepends on apache and php-apache, which conflict
+      # with the apache-tools AUR package installed by dev-tools.yaml. The
+      # upgrade path cannot resolve that with --noconfirm, so skip checks.
+      extra_args: "--nocheck"
     become: true
     become_user: "{{ aur_builder_user }}"
     register: aur_upgrade
