@@ -1,12 +1,9 @@
 /** Subscription quotas, not API RPM/TPM limits. Credentials stay in memory.
  * Endpoint references:
  * https://github.com/steipete/CodexBar/blob/main/Sources/CodexBarCore/Providers/Codex/CodexOAuth/CodexOAuthUsageFetcher.swift
- * https://github.com/steipete/CodexBar/blob/main/Sources/CodexBarCore/Providers/Claude/ClaudeOAuth/ClaudeOAuthUsageFetcher.swift
+ * https://opencode.ai/zen/go/v1/usage (the endpoint ai-usagebar's opencode-go provider polls)
  */
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { promisify } from "node:util";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -16,7 +13,7 @@ const WIDTH = 8;
 const POWERLINE_WIDTH = 27;
 const ENDPOINTS = {
 	openai: "https://chatgpt.com/backend-api/wham/usage",
-	anthropic: "https://api.anthropic.com/api/oauth/usage",
+	"opencode-go": "https://opencode.ai/zen/go/v1/usage",
 } as const;
 type Provider = keyof typeof ENDPOINTS;
 export type Quota = { label: string; percent: number; resetAt?: number };
@@ -48,10 +45,12 @@ function quota(label: string, percent: unknown, reset: unknown): Quota | undefin
 
 export function parseQuotas(provider: Provider, data: unknown): Quota[] {
 	const body = object(data);
-	if (provider === "anthropic") {
-		return [["5h", "five_hour"], ["7d", "seven_day"]].flatMap(([label, key]) => {
-			const window = object(body[key]);
-			const parsed = quota(label, window.utilization, window.resets_at);
+	if (provider === "opencode-go") {
+		// The Console reports already-computed percentages for each Go window.
+		const usage = object(body.usage);
+		return [["5h", "rolling"], ["7d", "weekly"], ["30d", "monthly"]].flatMap(([label, key]) => {
+			const window = object(usage[key]);
+			const parsed = quota(label, window.percent, window.resetsAt);
 			return parsed ? [parsed] : [];
 		});
 	}
@@ -185,31 +184,22 @@ async function piToken(ctx: ExtensionContext, provider: string): Promise<string 
 	return ctx.modelRegistry.getApiKeyForProvider(provider);
 }
 
-async function claudeToken(): Promise<string | undefined> {
+async function consoleToken(ctx: ExtensionContext): Promise<string | undefined> {
 	try {
-		const path = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), ".credentials.json");
-		const oauth = object(object(JSON.parse(await readFile(path, "utf8"))).claudeAiOauth);
-		const expires = number(oauth.expiresAt);
-		if (expires !== undefined && expires <= Date.now()) return undefined;
-		return typeof oauth.accessToken === "string" && oauth.accessToken ? oauth.accessToken : undefined;
+		return await ctx.modelRegistry.getApiKeyForProvider("opencode-go");
 	} catch {
 		return undefined;
 	}
 }
 
 async function requestHeaders(ctx: ExtensionContext, provider: Provider): Promise<Record<string, string> | undefined> {
-	const token = provider === "openai"
-		? await piToken(ctx, "openai-codex")
-		: ctx.model?.provider === "anthropic"
-			? await piToken(ctx, "anthropic") ?? await claudeToken()
-			: await claudeToken() ?? await piToken(ctx, "anthropic");
+	// Pi owns OpenCode Console token refresh through the provider's auth hook.
+	const token = provider === "openai" ? await piToken(ctx, "openai-codex") : await consoleToken(ctx);
 	if (!token) return undefined;
 	const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: "application/json" };
 	if (provider === "openai") {
 		const id = accountId(token);
 		if (id) headers["ChatGPT-Account-Id"] = id;
-	} else {
-		headers["anthropic-beta"] = "oauth-2025-04-20";
 	}
 	return headers;
 }
@@ -218,16 +208,16 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 	const statusOnly = options.statusOnly === true;
 	const { mixColors, parseColor, truncateToWidth, visibleWidth } = await import("@earendil-works/pi-tui");
 	const base = parseColor("#2e3440");
-	const orange = parseColor("#d08770");
 	// Nord hues distinguish providers and their short/weekly windows. The weekly
-	// orange darkens toward black: Nord's muted orange drifts to pink over nord0.
+	// hue darkens toward black so both tracks stay readable over nord0.
+	const green = parseColor("#a3be8c");
 	const quotaColors = {
 		openai: [parseColor("#88c0d0"), parseColor("#81a1c1")],
-		anthropic: [orange, mixColors(orange, parseColor("#000000"), 0.2)],
+		"opencode-go": [green, mixColors(green, parseColor("#000000"), 0.2)],
 	};
 	const states: Record<Provider, State> = {
 		openai: { quotas: [], nextAt: 0, retryAt: 0 },
-		anthropic: { quotas: [], nextAt: 0, retryAt: 0 },
+		"opencode-go": { quotas: [], nextAt: 0, retryAt: 0 },
 	};
 	let ctx: ExtensionContext | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;
@@ -318,7 +308,7 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 
 	function publishStatuses(context: ExtensionContext): void {
 		context.ui.setStatus("usage-openai", providerText("openai", 0, context));
-		context.ui.setStatus("usage-anthropic", providerText("anthropic", 0, context));
+		context.ui.setStatus("usage-opencode-go", providerText("opencode-go", 0, context));
 	}
 
 	function installFooter(context: ExtensionContext): void {
@@ -372,7 +362,7 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 					let quotas = "", leftBase = fullLeft;
 					for (let mode = 0; mode <= 3; mode++) {
 						leftBase = mode < 3 ? fullLeft : compactLeft;
-						quotas = providerText("openai", mode, current, now) + theme.fg("dim", " │ ") + providerText("anthropic", mode, current, now);
+						quotas = providerText("openai", mode, current, now) + theme.fg("dim", " │ ") + providerText("opencode-go", mode, current, now);
 						if (visibleWidth(leftBase + branchInfo) + 2 + visibleWidth(quotas) <= width) break;
 					}
 					quotas = truncateToWidth(quotas, Math.max(0, width - Math.min(8, visibleWidth(leftBase)) - 2));
@@ -429,7 +419,7 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 	}
 
 	async function refreshAll(force = false): Promise<void> {
-		await Promise.all([refresh("openai", force), refresh("anthropic", force)]);
+		await Promise.all([refresh("openai", force), refresh("opencode-go", force)]);
 	}
 
 	pi.on("session_start", (_event, context) => {
@@ -461,7 +451,7 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 	pi.on("tool_execution_end", update);
 
 	pi.registerCommand("usage-bars", {
-		description: "Refresh subscription quotas (OpenAI and Anthropic); respect server retry delays.",
+		description: "Refresh subscription quotas (OpenAI Codex and OpenCode Go); respect server retry delays.",
 		handler: async (_args, context) => {
 			if (context.mode !== "tui") return;
 			ctx = context;
@@ -480,7 +470,7 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 		for (const controller of controllers) controller.abort();
 		if (statusOnly) {
 			ctx?.ui.setStatus("usage-openai", undefined);
-			ctx?.ui.setStatus("usage-anthropic", undefined);
+			ctx?.ui.setStatus("usage-opencode-go", undefined);
 			redraw = undefined;
 		} else {
 			ctx?.ui.setFooter(undefined);

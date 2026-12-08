@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire, registerHooks } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -26,9 +24,12 @@ const openai = {
 		secondary_window: { used_percent: 80, reset_at: now / 1000 + 86400, limit_window_seconds: 604800 },
 	},
 };
-const anthropic = {
-	five_hour: { utilization: 12.5, resets_at: new Date(now + 3600000).toISOString() },
-	seven_day: { utilization: 95, resets_at: new Date(now + 86400000).toISOString() },
+const opencodeGo = {
+	usage: {
+		rolling: { status: "ok", percent: 12.5, resetsAt: new Date(now + 3600000).toISOString() },
+		weekly: { status: "ok", percent: 95, resetsAt: new Date(now + 86400000).toISOString() },
+		monthly: { status: "ok", percent: 50, resetsAt: new Date(now + 19 * 86400000).toISOString() },
+	},
 };
 
 test("OpenAI windows use server duration and Unix reset timestamps", () => {
@@ -38,21 +39,22 @@ test("OpenAI windows use server duration and Unix reset timestamps", () => {
 	]);
 });
 
-test("Anthropic utilization is already a percentage, not a fraction", () => {
-	assert.deepEqual(parseQuotas("anthropic", anthropic), [
+test("OpenCode Go windows use Console percentages and ISO reset timestamps", () => {
+	assert.deepEqual(parseQuotas("opencode-go", opencodeGo), [
 		{ label: "5h", percent: 12.5, resetAt: now + 3600000 },
 		{ label: "7d", percent: 95, resetAt: now + 86400000 },
+		{ label: "30d", percent: 50, resetAt: now + 19 * 86400000 },
 	]);
 });
 
 test("missing, null, non-numeric and negative quotas are not displayed as zero", () => {
-	for (const data of [null, [], {}, { five_hour: null }, { five_hour: { utilization: "10" } }, { five_hour: { utilization: -1 } }]) {
-		assert.deepEqual(parseQuotas("anthropic", data), []);
+	for (const data of [null, [], {}, { usage: null }, { usage: { rolling: { percent: "10" } } }, { usage: { rolling: { percent: -1 } } }]) {
+		assert.deepEqual(parseQuotas("opencode-go", data), []);
 	}
-	assert.deepEqual(parseQuotas("anthropic", { five_hour: { utilization: 0, resets_at: null } }), [
+	assert.deepEqual(parseQuotas("opencode-go", { usage: { rolling: { percent: 0, resetsAt: null } } }), [
 		{ label: "5h", percent: 0, resetAt: undefined },
 	]);
-	assert.equal(parseQuotas("anthropic", { five_hour: { utilization: 150 } })[0].percent, 100);
+	assert.equal(parseQuotas("opencode-go", { usage: { rolling: { percent: 150 } } })[0].percent, 100);
 });
 
 test("account selection reads only the JWT account claim", () => {
@@ -153,9 +155,9 @@ async function harness(mode = "tui", colors = false, gitReader?: (cwd: string, s
 	let render: ((width: number) => string[]) | undefined;
 	const notifications: string[] = [];
 	const context = {
-		mode, hasUI: mode === "tui", cwd: "/test/project", model: { id: "test-model", provider: "anthropic" },
+		mode, hasUI: mode === "tui", cwd: "/test/project", model: { id: "test-model", provider: "opencode-go" },
 		modelRegistry: {
-			getAll: () => [{ provider: "openai-codex" }, { provider: "anthropic" }],
+			getAll: () => [{ provider: "openai-codex" }, { provider: "opencode-go" }],
 			isUsingOAuth: () => true,
 			getApiKeyForProvider: async () => "test-oauth-token",
 		},
@@ -222,7 +224,7 @@ test("one row shows context, output/input tokens, model with effort icon, path a
 		requests++;
 		assert.equal(options?.redirect, "error");
 		assert.ok(options?.signal);
-		return Response.json(String(url).includes("anthropic") ? anthropic : openai);
+		return Response.json(String(url).includes("opencode") ? opencodeGo : openai);
 	};
 	const ui = await harness("tui", true);
 	try {
@@ -233,10 +235,10 @@ test("one row shows context, output/input tokens, model with effort icon, path a
 			const lines = ui.lines(width).map(stripVTControlCharacters);
 			assert.equal(lines.length, 1, "footer never wraps onto another row");
 			assert.ok([...lines[0]].length <= width);
-			assert.doesNotMatch(lines[0], /OpenAI|Anthropic|OAI|ANT|5h|7d|\bctx\b|\$/);
+			assert.doesNotMatch(lines[0], /OpenAI|OpenCode|OAI|OCG|5h|7d|\bctx\b|\$/);
 			if (width >= 60) {
 				assert.equal([...lines[0]].length, width, "quotas end at the right edge");
-				assert.match(lines[0], /^ *25% +1\.5k\/6k +test-model ◈ medium.*6%.*80%.*│.*12%.*95%$/);
+				assert.match(lines[0], /^ *25% +1\.5k\/6k +test-model ◈ medium.*6%.*80%.*│.*12%.*95%.*50%$/);
 			}
 			if (width >= 80) assert.match(lines[0], / main \+2 ~3 \?1 ↑2 ↓1 ≡4/);
 		}
@@ -261,11 +263,11 @@ test("one row shows context, output/input tokens, model with effort icon, path a
 		assert.deepEqual(ui.lines(0), [""]);
 		assert.ok(ui.styled.some(({ text, color }) => text.includes("6%") && color === "#88c0d0"));
 		assert.ok(ui.styled.some(({ text, color }) => text.includes("80%") && color === "#81a1c1"));
-		assert.ok(ui.styled.some(({ text, color }) => text.includes("12%") && color === "#d08770"));
-		const weeklyOrange = ui.styled.find(({ text }) => text.includes("95%"))!.color;
-		assert.notEqual(weeklyOrange, "#d08770");
-		const [red, green, blue] = weeklyOrange.slice(1).match(/../g)!.map((value) => parseInt(value, 16));
-		assert.ok(red > green && green > blue, "weekly Anthropic hue is also orange");
+		assert.ok(ui.styled.some(({ text, color }) => text.includes("12%") && color === "#a3be8c"));
+		const weeklyGreen = ui.styled.find(({ text }) => text.includes("95%"))!.color;
+		assert.notEqual(weeklyGreen, "#a3be8c");
+		const [red, green, blue] = weeklyGreen.slice(1).match(/../g)!.map((value) => parseInt(value, 16));
+		assert.ok(green > red && red > blue, "weekly OpenCode Go hue stays in the green family");
 	} finally {
 		await ui.stop();
 		globalThis.fetch = original;
@@ -274,7 +276,7 @@ test("one row shows context, output/input tokens, model with effort icon, path a
 
 test("git refreshes after an agent run and never reports a failed query as clean", async () => {
 	const original = globalThis.fetch;
-	globalThis.fetch = async (url) => Response.json(String(url).includes("anthropic") ? anthropic : openai);
+	globalThis.fetch = async (url) => Response.json(String(url).includes("opencode") ? opencodeGo : openai);
 	const ui = await harness();
 	try {
 		await ui.start();
@@ -296,7 +298,7 @@ test("git refreshes after an agent run and never reports a failed query as clean
 
 test("git queries start only with a session, coalesce and abort at shutdown", async () => {
 	const original = globalThis.fetch;
-	globalThis.fetch = async (url) => Response.json(String(url).includes("anthropic") ? anthropic : openai);
+	globalThis.fetch = async (url) => Response.json(String(url).includes("opencode") ? opencodeGo : openai);
 	let reads = 0;
 	let active: AbortSignal | undefined;
 	const ui = await harness("tui", false, async (_cwd, signal) => {
@@ -325,7 +327,7 @@ test("429 errors are visible and manual refresh cannot bypass server backoff", a
 	const original = globalThis.fetch;
 	let openaiRequests = 0;
 	globalThis.fetch = async (url) => {
-		if (String(url).includes("anthropic")) return Response.json(anthropic);
+		if (String(url).includes("opencode")) return Response.json(opencodeGo);
 		openaiRequests++;
 		return new Response(null, { status: 429, headers: { "retry-after": "600" } });
 	};
@@ -335,7 +337,7 @@ test("429 errors are visible and manual refresh cannot bypass server backoff", a
 		await ui.refresh();
 		await ui.refresh();
 		assert.equal(openaiRequests, 1);
-		assert.match(ui.lines(120).join("\n"), /HTTP 429/);
+		assert.match(ui.lines(200).join("\n"), /HTTP 429/);
 		assert.match(ui.notifications.at(-1)!, /openai: HTTP 429/);
 	} finally {
 		await ui.stop();
@@ -358,19 +360,15 @@ test("non-interactive sessions do not fetch quotas or install a footer", async (
 	}
 });
 
-test("missing OAuth never uses API keys and does not display fabricated percentages", async () => {
-	// Isolate the CLI credential fallback: tests must never read real credentials.
-	const directory = await mkdtemp(join(tmpdir(), "pi-quota-test-"));
-	const previous = process.env.CLAUDE_CONFIG_DIR;
-	process.env.CLAUDE_CONFIG_DIR = directory;
+test("missing credentials show a login hint instead of fabricated percentages", async () => {
 	const handlers = new Map<string, Handler>();
 	let command: Handler | undefined;
 	const statuses: string[] = [];
 	const context = {
-		mode: "tui", model: { provider: "anthropic" },
+		mode: "tui", model: { provider: "opencode-go" },
 		modelRegistry: {
-			getAll: () => [{ provider: "anthropic" }], isUsingOAuth: () => false,
-			getApiKeyForProvider: () => { throw new Error("must not resolve API keys"); },
+			getAll: () => [{ provider: "openai-codex" }], isUsingOAuth: () => false,
+			getApiKeyForProvider: () => { throw new Error("the Console session is unavailable"); },
 		},
 		ui: { setStatus() {}, setFooter() {}, notify: (text: string) => statuses.push(text) },
 	} as unknown as ExtensionContext;
@@ -381,12 +379,9 @@ test("missing OAuth never uses API keys and does not display fabricated percenta
 	try {
 		await handlers.get("session_start")!({}, context);
 		await command!("", context);
-		assert.match(statuses[0], /openai: login; anthropic: login/);
+		assert.match(statuses[0], /openai: login; opencode-go: login/);
 	} finally {
 		await handlers.get("session_shutdown")!({}, context);
-		if (previous === undefined) delete process.env.CLAUDE_CONFIG_DIR;
-		else process.env.CLAUDE_CONFIG_DIR = previous;
-		await rm(directory, { recursive: true });
 	}
 });
 
@@ -395,7 +390,7 @@ test("Powerline mode publishes colored quotas, without owning the footer or poll
 	let requests = 0;
 	globalThis.fetch = async (url) => {
 		requests++;
-		return Response.json(String(url).includes("anthropic") ? anthropic : openai);
+		return Response.json(String(url).includes("opencode") ? opencodeGo : openai);
 	};
 	const ui = await harness("tui", true, undefined, true);
 	try {
@@ -404,18 +399,18 @@ test("Powerline mode publishes colored quotas, without owning the footer or poll
 		await ui.refresh();
 		assert.equal(requests, 2, "in-flight quota refreshes coalesce");
 		const openaiStatus = ui.statuses.get("usage-openai")!;
-		const anthropicStatus = ui.statuses.get("usage-anthropic")!;
+		const opencodeGoStatus = ui.statuses.get("usage-opencode-go")!;
 		assert.match(openaiStatus, /\x1b\[/, "status retains ANSI coloring");
 		assert.match(stripVTControlCharacters(openaiStatus), /6% +1h.*\(80% +1d0h\)/);
-		assert.match(stripVTControlCharacters(anthropicStatus), /12% +1h.*\(95% +1d0h\)/);
-		for (const status of [openaiStatus, anthropicStatus]) {
+		assert.match(stripVTControlCharacters(opencodeGoStatus), /12% +1h.*\(95% +1d0h\)/);
+		for (const status of [openaiStatus, opencodeGoStatus]) {
 			const plain = stripVTControlCharacters(status);
 			assert.equal(plain.length, 27, "one shared 27-cell scale");
 			assert.match(plain.trim(), /^\d+% \d+[dhm].* \(\d+% \d+[dhm].*\)$/, "one centered label contains both windows");
 			assert.ok(Math.abs(plain.length - plain.trimEnd().length - (plain.length - plain.trimStart().length)) <= 1, "the complete label is centered");
 		}
 		const { colorToHex, mixColors, parseColor } = await import("@earendil-works/pi-tui");
-		for (const [bright, shortFill, weeklyFill] of [["#88c0d0", 2, 20], ["#d08770", 3, 23]] as const) {
+		for (const [bright, shortFill, weeklyFill] of [["#88c0d0", 2, 20], ["#a3be8c", 3, 23]] as const) {
 			const dark = colorToHex(mixColors(parseColor(bright), parseColor("#2e3440"), 0.3));
 			const brightness = (hex: string) => hex.slice(1).match(/../g)!.reduce((sum, part) => sum + parseInt(part, 16), 0);
 			assert.ok(brightness(dark) < brightness(bright), "weekly track is darker for each provider");
@@ -423,7 +418,7 @@ test("Powerline mode publishes colored quotas, without owning the footer or poll
 			assert.ok(ui.styled.some(({ text, color, background }) => background === dark && color === "#2e3440" && text.length === weeklyFill), "weekly fill follows its own percentage");
 		}
 		assert.ok(ui.styled.filter(({ text }) => text.includes("%")).every(({ background }) => background !== undefined), "percentages are rendered inside colored tracks, not outside");
-		assert.doesNotMatch(openaiStatus + anthropicStatus, /test-oauth-token|5h|7d|OpenAI|Anthropic/);
+		assert.doesNotMatch(openaiStatus + opencodeGoStatus, /test-oauth-token|OpenAI|OpenCode/);
 		await ui.thinking("high");
 		assert.equal(requests, 2);
 		assert.equal(ui.gitReads(), 0);
@@ -433,7 +428,7 @@ test("Powerline mode publishes colored quotas, without owning the footer or poll
 		globalThis.fetch = original;
 	}
 	assert.equal(ui.statuses.get("usage-openai"), undefined);
-	assert.equal(ui.statuses.get("usage-anthropic"), undefined);
+	assert.equal(ui.statuses.get("usage-opencode-go"), undefined);
 	assert.equal(ui.footerCalls(), 0, "shutdown does not clear the Powerline footer");
 });
 
@@ -450,7 +445,7 @@ test("Powerline mode exposes rate-limit errors and respects backoff", async () =
 		await ui.refresh();
 		await ui.refresh();
 		assert.equal(requests, 2);
-		for (const provider of ["openai", "anthropic"]) {
+		for (const provider of ["openai", "opencode-go"]) {
 			const status = ui.statuses.get(`usage-${provider}`)!;
 			assert.match(status, /HTTP 429/);
 			assert.doesNotMatch(status, /\d+%/);
