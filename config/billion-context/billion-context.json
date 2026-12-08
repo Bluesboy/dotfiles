@@ -1,0 +1,51 @@
+{
+  "compress": {
+    "maxContextLimit": "40%",
+    "externalSummary": {
+      "enabled": true,
+      "targets": [
+        "opencode-go/deepseek-v4.1-flash",
+        "opencode-go-anthropic/claude-haiku-5-5"
+      ],
+      "budget": {
+        "totalTimeoutMs": 60000,
+        "targetTimeoutMs": 30000,
+        "maxSummaryBytes": 65536
+      },
+      "concurrency": 6,
+      "autoFold": false
+    }
+  },
+  "providers": {
+    "opencode-go": {
+      "baseUrl": "http://127.0.0.1:4000/v1",
+      "api": "openai",
+      "credentialRef": "opencode-go",
+      "models": {
+        "deepseek-v4.1-flash": {},
+        "glm-5.3-flash": {}
+      }
+    },
+    "opencode-go-anthropic": {
+      "baseUrl": "http://127.0.0.1:4000",
+      "api": "anthropic",
+      "credentialRef": "opencode-go",
+      "models": {
+        "claude-haiku-5-5": {},
+        "qwen3.8-flash": {}
+      }
+    }
+  },
+  "egressTransforms": [
+    {
+      "id": "opencode-session",
+      "module": "./plugins/opencode-session.mjs",
+      "priority": 10
+    }
+  ],
+  "pi": {
+    "subagents": {
+      "enabled": false
+    }
+  }
+}

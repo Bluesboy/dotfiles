@@ -4,6 +4,7 @@
   hosts: localhost
   vars:
     configs:
+    - billion-context
     - stylua
     - yamllint
 
@@ -29,6 +30,8 @@
     - .pi/agent/prompts
     - .pi/agent/themes
     - .pi/agent/extensions/powerline-footer
+    - .pi/agent/extensions/subagent
+    - .pi/agent/extensions/pi-keep-secret
 
   - name: "Create symlinks for Pi configuration files"
     ansible.builtin.file:
@@ -45,12 +48,24 @@
     - plan-mode-lite.json
     - new-model-picker.json
     - extensions/powerline-footer/theme.json
+    - extensions/pi-keep-secret/config.json
     - themes/nord.json
     - prompts/k8s-audit.md
     - prompts/plan-task.md
     - prompts/review.md
     - prompts/check.md
     - prompts/diagnose.md
+    - subagent-config.json
+    - models.json
+
+  - name: "Create symlink for Pi subagent definitions"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/pi/agents"
+      dest: "{{ ansible_facts['user_dir'] }}/.pi/agent/agents"
+      state: link
+      force: true
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
 
   # Core developer tools
 
@@ -491,6 +506,56 @@
       global: true
       state: latest
     become: true
+
+  - name: "Install 'billion-context' Node package"
+    community.general.npm:
+      name: billion-context # ACP compression proxy, loaded by Pi as an extension
+      global: true
+      state: latest
+
+  - name: "Install AVR programming tool"
+    community.general.pacman:
+      name: avrdude
+      state: present
+    become: true
+
+  - name: "Install 'litellm' via uv"
+    ansible.builtin.command:
+      cmd: uv tool install --python 3.12 'litellm[proxy]'
+      creates: "{{ ansible_facts['user_dir'] }}/.local/share/uv/tools/litellm"
+
+  - name: "Create LiteLLM configuration directory"
+    ansible.builtin.file:
+      path: "{{ ansible_facts['user_dir'] }}/.config/litellm"
+      state: directory
+      mode: "0755"
+
+  - name: "Symlink LiteLLM configuration"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/litellm/config.yaml"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/config.yaml"
+      state: link
+
+  - name: "Symlink LiteLLM launcher"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/litellm/litellm-run.sh"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/litellm-run.sh"
+      state: link
+      mode: "0755"
+
+  - name: "Symlink LiteLLM user unit"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/systemd/user/litellm.service"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/litellm.service"
+      state: link
+
+  - name: "Enable LiteLLM user service"
+    ansible.builtin.systemd_service:
+      name: litellm.service
+      enabled: true
+      state: started
+      scope: user
+      daemon_reload: true
 
   handlers:
   - name: "Generate argocd fish completions"
