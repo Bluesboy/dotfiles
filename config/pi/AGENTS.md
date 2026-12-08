@@ -13,6 +13,43 @@
 - More specific project instructions take precedence over this file.
 - On conflicting requirements or significant uncertainty, ask one short clarifying question.
 
+## Delegation
+
+- Delegation is authorized: use a subagent when a task genuinely benefits from
+  a separate context, not to avoid thinking.
+- `scout` before reading an unfamiliar area in the main context; `worker` for
+  agreed implementation; a fresh `reviewer` before reporting non-trivial changes
+  as done; `oracle` when a decision is risky, irreversible, or contested.
+- `researcher` and `evidence-auditor` need `pi-web-access` in the child; without
+  it, do web research in the main session instead.
+- `ansible-reviewer` / `ansible-worker` are repo-agnostic and also serve other
+  Ansible repositories; they read the target project's own conventions first.
+- Kubernetes: `k8s-viewer` to find out what is actually running, `k8s-auditor`
+  for a checklist review, `k8s-worker` to prepare manifest/Helm changes and the
+  diff. Applying to a cluster stays with me.
+- Host-level Linux and VM work (systemd, storage, networking, packages, libvirt/QEMU
+  guests) goes to `linux-admin`; it diagnoses freely, but proposes privileged or
+  destructive commands instead of running them.
+- Fan out read-only agents only. Never run two writers on the same tree; give
+  parallel implementation separate worktrees.
+- A child never inherits my authority: privileged, destructive, costly, or
+  infrastructure-changing actions still need my explicit confirmation, and no
+  subagent may approve them on my behalf.
+- Keep fanout small: one to three children per task, `maxSubagentDepth` stays 1,
+  and stop children whose result is no longer needed.
+- Review loops stop after three rounds; remaining disagreements go to me
+  instead of another round.
+- Prior findings: before launching a research child, check `subagents_artifacts`
+  for an earlier run and grep the project's `.pi/findings.md`; pass what is
+  already known in the brief so the child does not re-derive it.
+- After a child returns a reusable fact, distill one line into
+  `.pi/findings.md` as `date | area | question | answer | evidence`. Quote the
+  command or path that proves the answer, and delete entries a later run
+  disproves.
+- Findings about a live cluster, service state, package versions, or disk usage
+  expire: re-check before acting on them, and never let a writer child act on a
+  note from an earlier session without verifying it first.
+
 ## Workstation
 
 - Host: `king.deus.pro`, Arch Linux x86_64.

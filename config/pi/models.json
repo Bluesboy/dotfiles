@@ -1,0 +1,42 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "opencode-go": {
+      "baseUrl": "http://127.0.0.1:4000/v1",
+      "api": "openai-completions",
+      "apiKey": "litellm-loopback",
+      "models": [
+        {
+          "id": "claude-haiku-5-5",
+          "api": "anthropic-messages",
+          "baseUrl": "http://127.0.0.1:4000"
+        },
+        {
+          "id": "minimax-m3",
+          "api": "anthropic-messages",
+          "baseUrl": "http://127.0.0.1:4000"
+        },
+        {
+          "id": "qwen3.7-plus",
+          "api": "anthropic-messages",
+          "baseUrl": "http://127.0.0.1:4000"
+        },
+        {
+          "id": "qwen3.8-flash",
+          "api": "anthropic-messages",
+          "baseUrl": "http://127.0.0.1:4000"
+        },
+        {
+          "id": "qwen3.8-max",
+          "api": "anthropic-messages",
+          "baseUrl": "http://127.0.0.1:4000"
+        },
+        {
+          "id": "qwen4-max",
+          "api": "anthropic-messages",
+          "baseUrl": "http://127.0.0.1:4000"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "toolActivation": "eager",
+  "maxSubagentDepth": 1,
+  "parallel": {
+    "maxTasks": 6,
+    "concurrency": 4
+  },
+  "artifactDir": "session"
+}

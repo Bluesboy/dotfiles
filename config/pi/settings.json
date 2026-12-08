@@ -1,6 +1,6 @@
 {
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "medium",
   "defaultTools": [
     "+grep",
@@ -14,10 +14,12 @@
   },
   "theme": "nord",
   "extensions": [
+    "~/.local/share/n/lib/node_modules/billion-context/dist/agent/billion-context.js",
     "~/.dotfiles/config/pi/extensions/thinking-status.ts",
     "~/.dotfiles/config/pi/extensions/model-picker-shortcut.ts",
     "~/.dotfiles/config/pi/extensions/context-status.ts",
-    "~/.dotfiles/config/pi/extensions/usage-bars-powerline.ts"
+    "~/.dotfiles/config/pi/extensions/usage-bars-powerline.ts",
+    "/home/bluesboy/.local/share/opencode-console/cli/pi-extension.js"
   ],
   "powerline": {
     "preset": "full",
@@ -50,8 +52,8 @@
         "excludeFromExtensionStatuses": true
       },
       {
-        "id": "usage-anthropic",
-        "statusKey": "usage-anthropic",
+        "id": "usage-opencode-go",
+        "statusKey": "usage-opencode-go",
         "selfColorize": true,
         "excludeFromExtensionStatuses": true
       }
@@ -67,7 +69,7 @@
       ],
       "right": [
         "custom:usage-openai",
-        "custom:usage-anthropic"
+        "custom:usage-opencode-go"
       ],
       "secondary": []
     },
@@ -76,13 +78,45 @@
     }
   },
   "packages": [
-    "npm:pi-claude-bridge",
     "npm:plan-mode-lite@0.1.7",
     "npm:pi-powerline-footer",
-    "npm:@aleradev12/pi-model-picker@1.0.3"
+    "npm:@aleradev12/pi-model-picker@1.0.3",
+    "npm:pi-subagents",
+    "npm:pi-simplify",
+    "npm:pi-web-access",
+    "npm:pi-keep-secret"
   ],
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0"
+    "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
+  },
+  "subagents": {
+    "defaultInheritGlobalContext": true,
+    "defaultModel": "opencode-go/deepseek-v4.1-flash",
+    "defaultThinking": "medium",
+    "agentOverrides": {
+      "scout": {
+        "model": "opencode-go/qwen3.8-flash",
+        "thinking": "low"
+      },
+      "worker": {
+        "model": "opencode-go/gpt-6-luna",
+        "thinking": "medium"
+      },
+      "reviewer": {
+        "model": "opencode-go/gpt-6-luna",
+        "thinking": "high"
+      },
+      "oracle": {
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "thinking": "high"
+      },
+      "researcher": {
+        "model": "opencode-go/gpt-6-luna",
+        "thinking": "medium"
+      }
+    }
   }
 }
