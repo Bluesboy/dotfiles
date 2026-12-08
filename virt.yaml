@@ -164,6 +164,7 @@
   - name: "Install Cockpit plugins from AUR"
     kewlfft.aur.aur:
       name:
+      - cockpit-compose # Docker Compose management plugin for Cockpit
       - cockpit-file-sharing # A Cockpit plugin to easily manage samba and NFS file sharing.
       - cockpit-navigator # A Featureful File Browser for Cockpit
       - cockpit-pacman # Cockpit plugin for Arch Linux package management using alpm.rs

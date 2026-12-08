@@ -228,6 +228,7 @@
       - rsync #  A fast and versatile file copying tool for remote and local files
       - smartmontools # Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives
       - starship # The cross-shell prompt for astronauts
+      - testdisk # Checks and undeletes partitions + PhotoRec, signature based recovery tool
       - tmux # A terminal multiplexer
       - trash-cli # Command line trashcan (recycle bin) interface
       - typst # A markup-based typesetting system for the sciences
