@@ -16,3 +16,6 @@ config/yazi/flavors/nord.yazi
 /config/niri/noctalia.kdl
 /config/strata/tabs.toml
 /config/billion-context/*.summary-credentials.json
+
+# Session findings log (Pi project dir itself stays tracked)
+/.pi/findings.md
