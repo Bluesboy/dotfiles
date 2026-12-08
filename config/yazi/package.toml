@@ -10,22 +10,22 @@ hash = "c5292f37d73d0a8f301cc138a51baedf"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:git"
-rev = "25d992d"
+rev = "bebf713"
 hash = "347cc6b190eb0c2fd60513cc7ae37412"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:lsar"
-rev = "25d992d"
+rev = "bebf713"
 hash = "c1c66e28145e28e581e74e2d6da4fdf1"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:piper"
-rev = "25d992d"
+rev = "bebf713"
 hash = "d1e0499cae5f3aeb628c267616d4b682"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-enter"
-rev = "25d992d"
+rev = "bebf713"
 hash = "187cc58ba7ac3befd49c342129e6f1b6"
 
 [[plugin.deps]]
@@ -55,7 +55,7 @@ hash = "c238595c801caa4f28553b9af8cf8804"
 
 [[plugin.deps]]
 use = "WhoSowSee/whoosh"
-rev = "d6ede98"
+rev = "f30e026"
 hash = "f6c11dc58d674764a4dd20e644138534"
 
 [[plugin.deps]]
