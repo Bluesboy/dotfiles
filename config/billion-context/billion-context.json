@@ -8,8 +8,8 @@
         "opencode-go-anthropic/claude-haiku-5-5"
       ],
       "budget": {
-        "totalTimeoutMs": 60000,
-        "targetTimeoutMs": 30000,
+        "totalTimeoutMs": 600000,
+        "targetTimeoutMs": 240000,
         "maxSummaryBytes": 65536
       },
       "concurrency": 6,
