@@ -5,6 +5,8 @@ After=network-online.target
 
 [Service]
 Type=simple
+EnvironmentFile=%h/.config/litellm/litellm.env
+EnvironmentFile=-%h/.config/litellm/providers.env
 ExecStart=%h/.config/litellm/litellm-run.sh
 Restart=always
 RestartSec=2

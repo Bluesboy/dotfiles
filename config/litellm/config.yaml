@@ -1,131 +1,201 @@
+---
 # LiteLLM gateway in front of opencode-go.
 #
 # The gateway owns the upstream credential: opencode-console prints a fresh OAuth
 # access token on every start (see litellm-run.sh), so the token never has to be
-# copied into this file. The service binds to loopback only and runs without a
-# master key, because callers authenticate upstream through the gateway instead of
-# to the gateway.
+# copied into this file. The service binds to loopback only. Callers authenticate
+# to the gateway with LITELLM_MASTER_KEY, which the systemd unit loads from
+# ~/.config/litellm/litellm.env.
 #
 # model_list mirrors the opencode-go chat catalog (chat-completions, messages and
 # responses models) from ~/.cache/opencode-console/pi-models.json. Decision and
 # embedding models are not routed here.
 
 general_settings:
-  dangerously_permit_weak_or_unset_master_key: true
+  master_key: os.environ/LITELLM_MASTER_KEY
+  litellm_key_header_name: x-litellm-api-key
 
 litellm_settings:
   drop_params: true
   request_timeout: 600
 
+router_settings:
+  fallbacks:
+  - deepseek:
+    - surplus-deepseek-v4.1-flash-1017
+    - refuseless-deepseek-v4.1-flash-fast
+  - glm-5.3:
+    - surplus-glm-5.3
+  - glm-5.4:
+    - surplus-glm-5.4
+  - chatgpt-gpt-6-luna:
+    - gpt-6-luna
+    - glm-5.3
+  - chatgpt-gpt-6.1-sol:
+    - glm-5.4
+  - chatgpt-gpt-6.1-terra:
+    - deepseek
+  - chatgpt-gpt-6.2-astra:
+    - glm-5.3
+  - chatgpt-gpt-6.2-sol:
+    - deepseek
+
 model_list:
-  - model_name: beam-contributor
-    litellm_params: &opencode_go
-      model: openai/beam-contributor
-      api_base: https://opencode.ai/inference/go/openai/v1
-      api_key: os.environ/OPENCODE_TOKEN
-      extra_headers:
-        x-opencode-session: 6f1d3c5a-0000-4000-8000-000000000001
-  - model_name: deepseek-v4-pro
-    litellm_params:
-      <<: *opencode_go
-      model: openai/deepseek-v4-pro
-  - model_name: deepseek-v4.1-flash
-    litellm_params:
-      <<: *opencode_go
-      model: openai/deepseek-v4.1-flash
-  - model_name: glm-5.3
-    litellm_params:
-      <<: *opencode_go
-      model: openai/glm-5.3
-  - model_name: glm-5.3-flash
-    litellm_params:
-      <<: *opencode_go
-      model: openai/glm-5.3-flash
-  - model_name: glm-5.4
-    litellm_params:
-      <<: *opencode_go
-      model: openai/glm-5.4
-  - model_name: hy4
-    litellm_params:
-      <<: *opencode_go
-      model: openai/hy4
-  - model_name: hy4-flash
-    litellm_params:
-      <<: *opencode_go
-      model: openai/hy4-flash
-  - model_name: iceman-contributor-free
-    litellm_params:
-      <<: *opencode_go
-      model: openai/iceman-contributor-free
-  - model_name: longcat-2.5
-    litellm_params:
-      <<: *opencode_go
-      model: openai/longcat-2.5
-  - model_name: mimo-v2.6-flash
-    litellm_params:
-      <<: *opencode_go
-      model: openai/mimo-v2.6-flash
-  - model_name: mimo-v2.6-pro
-    litellm_params:
-      <<: *opencode_go
-      model: openai/mimo-v2.6-pro
-  - model_name: minimax-m3.1-flash
-    litellm_params:
-      <<: *opencode_go
-      model: openai/minimax-m3.1-flash
-  - model_name: minimax-m4
-    litellm_params:
-      <<: *opencode_go
-      model: openai/minimax-m4
-  - model_name: step-5
-    litellm_params:
-      <<: *opencode_go
-      model: openai/step-5
-  - model_name: claude-haiku-5-5
-    litellm_params:
-      <<: *opencode_go
-      model: openai/claude-haiku-5-5
-  - model_name: minimax-m3
-    litellm_params:
-      <<: *opencode_go
-      model: openai/minimax-m3
-  - model_name: qwen3.7-plus
-    litellm_params:
-      <<: *opencode_go
-      model: openai/qwen3.7-plus
-  - model_name: qwen3.8-flash
-    litellm_params:
-      <<: *opencode_go
-      model: openai/qwen3.8-flash
-  - model_name: qwen3.8-max
-    litellm_params:
-      <<: *opencode_go
-      model: openai/qwen3.8-max
-  - model_name: qwen4-max
-    litellm_params:
-      <<: *opencode_go
-      model: openai/qwen4-max
-  - model_name: gpt-5.6-luna
-    litellm_params:
-      <<: *opencode_go
-      model: openai/gpt-5.6-luna
-  - model_name: gpt-6-luna
-    litellm_params:
-      <<: *opencode_go
-      model: openai/gpt-6-luna
-  - model_name: grok-4.7
-    litellm_params:
-      <<: *opencode_go
-      model: openai/grok-4.7
-  - model_name: muse-spark-1.2-contributor
-    litellm_params:
-      <<: *opencode_go
-      model: openai/muse-spark-1.2-contributor
-  - model_name: muse-spark-1.3-contributor
-    litellm_params:
-      <<: *opencode_go
-      model: openai/muse-spark-1.3-contributor
-  - model_name: subq-savant-1.4-free
-    litellm_params:
-      <<: *opencode_go
-      model: openai/subq-savant-1.4-free
+- model_name: refuseless-deepseek-v4.1-flash-fast
+  litellm_params:
+    model: openai/deepseek-v4.1-flash-fast
+    api_base: https://api.refuseless.com/v1
+    api_key: os.environ/REFUSELESS_API_KEY
+- model_name: surplus-deepseek-v4.1-flash-1017
+  litellm_params:
+    model: openai/deepseek-v4.1-flash-1017
+    api_base: https://api.surplusintelligence.ai/v1
+    api_key: os.environ/SURPLUS_API_KEY
+- model_name: surplus-glm-5.3
+  litellm_params:
+    model: openai/glm-5.3
+    api_base: https://api.surplusintelligence.ai/v1
+    api_key: os.environ/SURPLUS_GLM_API_KEY
+- model_name: surplus-glm-5.4
+  litellm_params:
+    model: openai/glm-5.4
+    api_base: https://api.surplusintelligence.ai/v1
+    api_key: os.environ/SURPLUS_GLM_API_KEY
+- model_name: beam-contributor
+  litellm_params: &opencode_go
+    model: openai/beam-contributor
+    api_base: https://opencode.ai/inference/go/openai/v1
+    api_key: os.environ/OPENCODE_TOKEN
+    extra_headers:
+      x-opencode-session: 6f1d3c5a-0000-4000-8000-000000000001
+- model_name: deepseek
+  litellm_params:
+    <<: *opencode_go
+    model: openai/deepseek-v4.1-flash
+- model_name: deepseek-v4-pro
+  litellm_params:
+    <<: *opencode_go
+    model: openai/deepseek-v4-pro
+- model_name: deepseek-v4.1-flash
+  litellm_params:
+    <<: *opencode_go
+    model: openai/deepseek-v4.1-flash
+- model_name: glm-5.3
+  litellm_params:
+    <<: *opencode_go
+    model: openai/glm-5.3
+- model_name: glm-5.3-flash
+  litellm_params:
+    <<: *opencode_go
+    model: openai/glm-5.3-flash
+- model_name: glm-5.4
+  litellm_params:
+    <<: *opencode_go
+    model: openai/glm-5.4
+- model_name: hy4
+  litellm_params:
+    <<: *opencode_go
+    model: openai/hy4
+- model_name: hy4-flash
+  litellm_params:
+    <<: *opencode_go
+    model: openai/hy4-flash
+- model_name: iceman-contributor-free
+  litellm_params:
+    <<: *opencode_go
+    model: openai/iceman-contributor-free
+- model_name: longcat-2.5
+  litellm_params:
+    <<: *opencode_go
+    model: openai/longcat-2.5
+- model_name: mimo-v2.6-flash
+  litellm_params:
+    <<: *opencode_go
+    model: openai/mimo-v2.6-flash
+- model_name: mimo-v2.6-pro
+  litellm_params:
+    <<: *opencode_go
+    model: openai/mimo-v2.6-pro
+- model_name: minimax-m3.1-flash
+  litellm_params:
+    <<: *opencode_go
+    model: openai/minimax-m3.1-flash
+- model_name: minimax-m4
+  litellm_params:
+    <<: *opencode_go
+    model: openai/minimax-m4
+- model_name: step-5
+  litellm_params:
+    <<: *opencode_go
+    model: openai/step-5
+- model_name: claude-haiku-5-5
+  litellm_params:
+    <<: *opencode_go
+    model: openai/claude-haiku-5-5
+- model_name: minimax-m3
+  litellm_params:
+    <<: *opencode_go
+    model: openai/minimax-m3
+- model_name: qwen3.7-plus
+  litellm_params:
+    <<: *opencode_go
+    model: openai/qwen3.7-plus
+- model_name: qwen3.8-flash
+  litellm_params:
+    <<: *opencode_go
+    model: openai/qwen3.8-flash
+- model_name: qwen3.8-max
+  litellm_params:
+    <<: *opencode_go
+    model: openai/qwen3.8-max
+- model_name: qwen4-max
+  litellm_params:
+    <<: *opencode_go
+    model: openai/qwen4-max
+- model_name: gpt-5.6-luna
+  litellm_params:
+    <<: *opencode_go
+    model: openai/gpt-5.6-luna
+- model_name: gpt-6-luna
+  litellm_params:
+    <<: *opencode_go
+    model: openai/gpt-6-luna
+- model_name: grok-4.7
+  litellm_params:
+    <<: *opencode_go
+    model: openai/grok-4.7
+- model_name: muse-spark-1.2-contributor
+  litellm_params:
+    <<: *opencode_go
+    model: openai/muse-spark-1.2-contributor
+- model_name: muse-spark-1.3-contributor
+  litellm_params:
+    <<: *opencode_go
+    model: openai/muse-spark-1.3-contributor
+- model_name: subq-savant-1.4-free
+  litellm_params:
+    <<: *opencode_go
+    model: openai/subq-savant-1.4-free
+
+# ChatGPT plan (Codex OAuth). Tokens live in ~/.config/litellm/chatgpt/auth.json
+# and are refreshed by LiteLLM; log in outside the proxy. Names carry the
+# chatgpt- prefix because the opencode-go catalog reuses the same model ids.
+- model_name: chatgpt-gpt-6.1-sol
+  litellm_params: &chatgpt_codex
+    model: chatgpt/gpt-6.1-sol
+- model_name: chatgpt-gpt-6-luna
+  litellm_params:
+    <<: *chatgpt_codex
+    model: chatgpt/gpt-6-luna
+- model_name: chatgpt-gpt-6.1-terra
+  litellm_params:
+    <<: *chatgpt_codex
+    model: chatgpt/gpt-6.1-terra
+- model_name: chatgpt-gpt-6.2-astra
+  litellm_params:
+    <<: *chatgpt_codex
+    model: chatgpt/gpt-6.2-astra
+- model_name: chatgpt-gpt-6.2-sol
+  litellm_params:
+    <<: *chatgpt_codex
+    model: chatgpt/gpt-6.2-sol

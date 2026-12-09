@@ -532,6 +532,45 @@
       state: directory
       mode: "0755"
 
+  - name: "Create LiteLLM environment file"
+    ansible.builtin.copy:
+      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/litellm.env"
+      content: |
+        LITELLM_MASTER_KEY=sk-{{ lookup('password', '/dev/null length=64 chars=hexdigits') }}
+      mode: "0600"
+      force: false
+    no_log: true
+
+  - name: "Read LiteLLM master key"
+    ansible.builtin.slurp:
+      src: "{{ ansible_facts['user_dir'] }}/.config/litellm/litellm.env"
+    register: litellm_env
+    no_log: true
+
+  - name: "Write billion-context summary credential store"
+    ansible.builtin.copy:
+      dest: "{{ ansible_facts['user_dir'] }}/.config/billion-context/billion-context.json.summary-credentials.json"
+      content: |
+        {{
+          {
+            'litellm': (litellm_env.content | b64decode
+              | regex_findall('(?m)^LITELLM_MASTER_KEY=(.*)$') | first)
+          } | to_nice_json
+        }}
+      mode: "0600"
+    no_log: true
+
+  - name: "Create LiteLLM provider secrets file"
+    ansible.builtin.copy:
+      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/providers.env"
+      content: |
+        SURPLUS_API_KEY=
+        SURPLUS_GLM_API_KEY=
+        REFUSELESS_API_KEY=
+      mode: "0600"
+      force: false
+    no_log: true
+
   - name: "Symlink LiteLLM configuration"
     ansible.builtin.file:
       src: "{{ playbook_dir }}/config/litellm/config.yaml"
@@ -560,6 +599,12 @@
       daemon_reload: true
 
   handlers:
+  - name: "Restart LiteLLM user service"
+    ansible.builtin.systemd_service:
+      name: litellm.service
+      state: restarted
+      scope: user
+
   - name: "Generate argocd fish completions"
     ansible.builtin.shell:
       cmd: argocd completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/argocd.fish"
