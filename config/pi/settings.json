@@ -5,7 +5,8 @@
   "enabledModels": [
     "opencode-go/*",
     "openrouter/**/*:free",
-    "openrouter/free"
+    "openrouter/free",
+    "litellm-codex/*"
   ],
   "defaultTools": [
     "+grep",

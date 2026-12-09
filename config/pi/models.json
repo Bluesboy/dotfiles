@@ -144,6 +144,74 @@
           "name": "Qwen4 Max (OC)"
         }
       ]
+    },
+    "litellm-codex": {
+      "baseUrl": "http://127.0.0.1:4000/v1",
+      "api": "openai-responses",
+      "apiKey": "!pi auth print-bearer-token --provider openai-codex",
+      "headers": {
+        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env"
+      },
+      "compat": {
+        "supportsReasoningEffort": true
+      },
+      "models": [
+        {
+          "id": "chatgpt-gpt-6-luna",
+          "name": "Luna (LC)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 272000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.1-sol",
+          "name": "6.1 Sol (LC)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.1-terra",
+          "name": "6.1 Terra (LC)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra",
+          "name": "6.2 Astra (LC)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 272000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol",
+          "name": "6.2 Sol (LC)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        }
+      ]
     }
   }
 }
