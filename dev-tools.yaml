@@ -584,6 +584,12 @@
       state: link
       mode: "0755"
 
+  - name: "Symlink LiteLLM effort-mapping callback"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/litellm/effort_map.py"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/effort_map.py"
+      state: link
+
   - name: "Symlink LiteLLM user unit"
     ansible.builtin.file:
       src: "{{ playbook_dir }}/config/systemd/user/litellm.service"

@@ -18,6 +18,9 @@ general_settings:
 litellm_settings:
   drop_params: true
   request_timeout: 600
+  # Rewrites reasoning_effort for deployments that accept a narrower set of
+  # levels. Runs after routing picks a deployment, before the request leaves.
+  callbacks: effort_map.proxy_handler_instance
 
 router_settings:
   fallbacks:
