@@ -17,9 +17,10 @@
     "litellm": {
       "baseUrl": "http://127.0.0.1:4000/v1",
       "api": "openai-completions",
-      "apiKey": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {print substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env",
+      "apiKey": "!pi auth print-bearer-token --provider openai-codex",
       "headers": {
-        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env"
+        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env",
+        "x-opencode-token": "!~/.local/share/opencode-console/cli/opencode-console token"
       },
       "compat": {
         "supportsReasoningEffort": true
@@ -251,6 +252,20 @@
         {
           "id": "glm-5.3-flash",
           "name": "GLM 5.3 Flash (STG)",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 131072
+        },
+        {
+          "id": "deepseek",
+          "name": "DeepSeek (STG)",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 384000
+        },
+        {
+          "id": "glm-5.3",
+          "name": "GLM 5.3 (STG)",
           "reasoning": true,
           "contextWindow": 1000000,
           "maxTokens": 131072

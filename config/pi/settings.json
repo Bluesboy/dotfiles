@@ -3,10 +3,11 @@
   "defaultModel": "openrouter/free",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
+    "litellm-codex/*",
     "opencode-go/*",
     "openrouter/**/*:free",
     "openrouter/free",
-    "litellm-codex/*",
+    "litellm/*",
     "litellm-staging/*"
   ],
   "defaultTools": [
@@ -91,7 +92,8 @@
     "npm:pi-subagents",
     "npm:pi-simplify",
     "npm:pi-web-access",
-    "npm:pi-keep-secret"
+    "npm:pi-keep-secret",
+    "npm:pi-provider-litellm"
   ],
   "lastChangelogVersion": "1.8.0",
   "extensionChangelogVersions": {
