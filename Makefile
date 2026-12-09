@@ -33,7 +33,7 @@ bootstrap/apply: ## Apply bootstrap playbook
 #-- Checks
 lint: ## Run ansible-lint and yamllint
 	ansible-lint $(ANSIBLE_LINT_PLAYBOOKS) --offline
-	yamllint -f parsable $(BOOTSTRAP_PLAYBOOK) $(ANSIBLE_PLAYBOOK) config/litellm
+	yamllint -f parsable $(BOOTSTRAP_PLAYBOOK) $(ANSIBLE_PLAYBOOK) config/billion-context config/pi
 
 yamlfmt: ## Format YAML files in place
 	yamlfmt -conf config/yamlfmt/.yamlfmt .

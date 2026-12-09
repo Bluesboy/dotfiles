@@ -521,16 +521,27 @@
       state: present
     become: true
 
-  - name: "Install 'litellm' via uv"
-    ansible.builtin.command:
-      cmd: uv tool install --python 3.12 'litellm[proxy]'
-      creates: "{{ ansible_facts['user_dir'] }}/.local/share/uv/tools/litellm"
-
   - name: "Create LiteLLM configuration directory"
     ansible.builtin.file:
       path: "{{ ansible_facts['user_dir'] }}/.config/litellm"
       state: directory
       mode: "0755"
+
+  - name: "Remove the retired LiteLLM host install"
+    ansible.builtin.file:
+      # the gateway now runs from ~/Projects/litellm with its own config copy
+      path: "{{ ansible_facts['user_dir'] }}/.config/litellm/{{ item }}"
+      state: absent
+    loop:
+    - config.yaml
+    - effort_map.py
+    - litellm-run.sh
+
+  - name: "Remove the retired LiteLLM user unit"
+    ansible.builtin.file:
+      # superseded by the compose stack in ~/Projects/litellm
+      path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/litellm.service"
+      state: absent
 
   - name: "Create LiteLLM environment file"
     ansible.builtin.copy:
@@ -570,46 +581,6 @@
       mode: "0600"
       force: false
     no_log: true
-
-  - name: "Symlink LiteLLM configuration"
-    ansible.builtin.file:
-      src: "{{ playbook_dir }}/config/litellm/config.yaml"
-      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/config.yaml"
-      state: link
-
-  - name: "Symlink LiteLLM launcher"
-    ansible.builtin.file:
-      src: "{{ playbook_dir }}/config/litellm/litellm-run.sh"
-      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/litellm-run.sh"
-      state: link
-      mode: "0755"
-
-  - name: "Symlink LiteLLM effort-mapping callback"
-    ansible.builtin.file:
-      src: "{{ playbook_dir }}/config/litellm/effort_map.py"
-      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/effort_map.py"
-      state: link
-
-  - name: "Symlink LiteLLM user unit"
-    ansible.builtin.file:
-      src: "{{ playbook_dir }}/config/systemd/user/litellm.service"
-      dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/litellm.service"
-      state: link
-
-  - name: "Enable LiteLLM user service"
-    ansible.builtin.systemd_service:
-      name: litellm.service
-      enabled: true
-      state: started
-      scope: user
-      daemon_reload: true
-
-  handlers:
-  - name: "Restart LiteLLM user service"
-    ansible.builtin.systemd_service:
-      name: litellm.service
-      state: restarted
-      scope: user
 
   - name: "Generate argocd fish completions"
     ansible.builtin.shell:
