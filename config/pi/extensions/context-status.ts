@@ -6,11 +6,15 @@ export function contextStatus(usage: ContextUsage | undefined, fallbackWindow?: 
 		? "?" : value >= 1_000_000 ? `${Number((value / 1_000_000).toFixed(1))}m` : value >= 1000 ? `${Number((value / 1000).toFixed(1))}k` : `${Math.round(value)}`;
 	const percent = usage?.percent !== null && usage?.percent !== undefined && Number.isFinite(usage.percent) && usage.percent >= 0 ? usage.percent : undefined;
 	return {
+		// Compact label: the bar is narrow, so only the percentage and used tokens fit.
 		label: `${percent === undefined ? "?" : `${Math.round(percent)}%`} ${count(usage?.tokens)}/${count(usage?.contextWindow ?? fallbackWindow)}`,
 		percent,
 		color: percent === undefined ? "dim" : percent < 60 ? "success" : percent < 85 ? "warning" : "error",
 	};
 }
+
+/** Track width of the context bar; kept small so the quota bars keep their place. */
+export const CONTEXT_BAR_WIDTH = 14;
 
 export default async function (pi: ExtensionAPI): Promise<void> {
 	const { mixColors, parseColor } = await import("@earendil-works/pi-tui");
@@ -19,7 +23,7 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 		if (ctx.mode !== "tui") return;
 		const { label, percent, color } = contextStatus(ctx.getContextUsage(), ctx.model?.contextWindow);
 		const hue = ctx.ui.theme.colors[color];
-		const { filled, remaining } = overlayParts(percent, label, 27);
+		const { filled, remaining } = overlayParts(percent, label, CONTEXT_BAR_WIDTH);
 		ctx.ui.setStatus("context-bar",
 			(filled ? ctx.ui.theme.style(filled, { fg: base, bg: hue }) : "") +
 			(remaining ? ctx.ui.theme.style(remaining, { fg: hue, bg: mixColors(hue, base, 0.75) }) : ""));

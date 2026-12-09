@@ -45,9 +45,9 @@ test("context bar updates after responses and compaction, clears on shutdown, an
 		},
 	} as unknown as ExtensionContext;
 	handlers.get("session_start")!({}, ctx);
-	assert.equal(status!.length, 27);
+	assert.equal(status!.length, 14);
 	assert.equal(status!.trim(), "42% 84k/200k");
-	assert.equal(styles[0].length, 11, "filled cells represent 42% of the track");
+	assert.equal(styles[0].length, 6, "filled cells represent 42% of the track");
 	usage = { tokens: 180000, contextWindow: 200000, percent: 90 };
 	handlers.get("message_end")!({}, ctx);
 	assert.equal(status!.trim(), "90% 180k/200k");

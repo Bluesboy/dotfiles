@@ -10,7 +10,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 const POLL_MS = 120_000;
 const TIMEOUT_MS = 10_000;
 const WIDTH = 8;
-const POWERLINE_WIDTH = 27;
+const POWERLINE_WIDTH = 24;
 const ENDPOINTS = {
 	openai: "https://chatgpt.com/backend-api/wham/usage",
 	"opencode-go": "https://opencode.ai/zen/go/v1/usage",

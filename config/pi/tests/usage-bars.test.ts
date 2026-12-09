@@ -413,12 +413,12 @@ test("Powerline mode publishes colored quotas, without owning the footer or poll
 		assert.match(stripVTControlCharacters(opencodeGoStatus), /12% +1h.*\(95% +1d0h\)/);
 		for (const status of [openaiStatus, opencodeGoStatus]) {
 			const plain = stripVTControlCharacters(status);
-			assert.equal(plain.length, 27, "one shared 27-cell scale");
+			assert.equal(plain.length, 24, "one shared 24-cell scale");
 			assert.match(plain.trim(), /^\d+% \d+[dhm].* \(\d+% \d+[dhm].*\)$/, "one centered label contains both windows");
 			assert.ok(Math.abs(plain.length - plain.trimEnd().length - (plain.length - plain.trimStart().length)) <= 1, "the complete label is centered");
 		}
 		const { colorToHex, mixColors, parseColor } = await import("@earendil-works/pi-tui");
-		for (const [bright, shortFill, weeklyFill] of [["#88c0d0", 2, 20], ["#a3be8c", 3, 23]] as const) {
+		for (const [bright, shortFill, weeklyFill] of [["#88c0d0", 1, 18], ["#a3be8c", 3, 20]] as const) {
 			const dark = colorToHex(mixColors(parseColor(bright), parseColor("#2e3440"), 0.3));
 			const brightness = (hex: string) => hex.slice(1).match(/../g)!.reduce((sum, part) => sum + parseInt(part, 16), 0);
 			assert.ok(brightness(dark) < brightness(bright), "weekly track is darker for each provider");
