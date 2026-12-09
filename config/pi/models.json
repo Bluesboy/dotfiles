@@ -1,6 +1,19 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    "openrouter": {
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKey": "!awk -F= '$1 == \"OPENROUTER_API_KEY\" {print substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env",
+      "models": [
+        {
+          "id": "openrouter/free",
+          "name": "OpenRouter Free Models Router",
+          "reasoning": false,
+          "contextWindow": 200000,
+          "maxTokens": 4096
+        }
+      ]
+    },
     "litellm": {
       "baseUrl": "http://127.0.0.1:4000/v1",
       "api": "openai-completions",

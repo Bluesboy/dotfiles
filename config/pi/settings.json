@@ -1,7 +1,12 @@
 {
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-sol",
+  "defaultProvider": "openrouter",
+  "defaultModel": "openrouter/free",
   "defaultThinkingLevel": "medium",
+  "enabledModels": [
+    "opencode-go/*",
+    "openrouter/**/*:free",
+    "openrouter/free"
+  ],
   "defaultTools": [
     "+grep",
     "+find",
