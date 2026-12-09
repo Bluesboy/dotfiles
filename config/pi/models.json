@@ -1,40 +1,128 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
-    "opencode-go": {
+    "litellm": {
       "baseUrl": "http://127.0.0.1:4000/v1",
       "api": "openai-completions",
-      "apiKey": "litellm-loopback",
+      "apiKey": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {print substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env",
+      "headers": {
+        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env"
+      },
+      "compat": {
+        "supportsReasoningEffort": true
+      },
+      "models": [
+        {
+          "id": "deepseek",
+          "name": "DeepSeek V4.1 Flash (LiteLLM)",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 384000
+        },
+        {
+          "id": "glm-5.3",
+          "name": "GLM 5.3 (LiteLLM)",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 131072
+        },
+        {
+          "id": "glm-5.4",
+          "name": "GLM 5.4 (LiteLLM)",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 131072
+        },
+        {
+          "id": "chatgpt-gpt-6-luna",
+          "name": "GPT-6 Luna (ChatGPT)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 272000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.1-sol",
+          "name": "GPT-6.1 Sol (ChatGPT)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.1-terra",
+          "name": "GPT-6.1 Terra (ChatGPT)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra",
+          "name": "GPT-6.2 Astra (ChatGPT)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 272000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol",
+          "name": "GPT-6.2 Sol (ChatGPT)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        }
+      ]
+    },
+    "opencode-go": {
+      "baseUrl": "https://opencode.ai/inference/go/openai/v1",
+      "api": "openai-responses",
       "models": [
         {
           "id": "claude-haiku-5-5",
           "api": "anthropic-messages",
-          "baseUrl": "http://127.0.0.1:4000"
+          "baseUrl": "https://opencode.ai/inference/go/anthropic/v1"
         },
         {
           "id": "minimax-m3",
           "api": "anthropic-messages",
-          "baseUrl": "http://127.0.0.1:4000"
+          "baseUrl": "https://opencode.ai/inference/go/anthropic/v1"
         },
         {
           "id": "qwen3.7-plus",
           "api": "anthropic-messages",
-          "baseUrl": "http://127.0.0.1:4000"
+          "baseUrl": "https://opencode.ai/inference/go/anthropic/v1"
         },
         {
           "id": "qwen3.8-flash",
           "api": "anthropic-messages",
-          "baseUrl": "http://127.0.0.1:4000"
+          "baseUrl": "https://opencode.ai/inference/go/anthropic/v1"
         },
         {
           "id": "qwen3.8-max",
           "api": "anthropic-messages",
-          "baseUrl": "http://127.0.0.1:4000"
+          "baseUrl": "https://opencode.ai/inference/go/anthropic/v1"
         },
         {
           "id": "qwen4-max",
           "api": "anthropic-messages",
-          "baseUrl": "http://127.0.0.1:4000"
+          "baseUrl": "https://opencode.ai/inference/go/anthropic/v1"
         }
       ]
     }

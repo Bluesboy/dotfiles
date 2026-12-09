@@ -2,7 +2,7 @@
 name: k8s-viewer
 description: Read-only Kubernetes inspector - answers questions about what is running, why pods restart, what events and logs say, how objects relate, without changing anything.
 tools: read, grep, find, ls, bash
-model: opencode-go/deepseek-v4.1-flash
+model: litellm/deepseek
 thinking: medium
 advertise: true
 inheritGlobalContext: true

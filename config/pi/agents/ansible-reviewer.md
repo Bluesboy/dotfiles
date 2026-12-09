@@ -2,7 +2,7 @@
 name: ansible-reviewer
 description: Read-only review of Ansible playbooks, roles, and inventories in any repository - correctness, idempotency, FQCN, privilege scope, and drift from the project's own conventions.
 tools: read, grep, find, ls
-model: opencode-go/gpt-6-luna
+model: litellm/deepseek
 thinking: medium
 advertise: true
 inheritGlobalContext: true

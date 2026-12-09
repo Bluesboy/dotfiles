@@ -2,7 +2,7 @@
 name: k8s-worker
 description: Kubernetes implementation agent - edits manifests, Helm values, and Kustomize overlays, validates them locally, and prepares a reviewable diff for the operator to apply.
 tools: read, write, edit, grep, find, ls, bash
-model: opencode-go/gpt-6-luna
+model: litellm/deepseek
 thinking: medium
 advertise: true
 inheritGlobalContext: true

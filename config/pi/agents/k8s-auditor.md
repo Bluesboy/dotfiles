@@ -2,7 +2,7 @@
 name: k8s-auditor
 description: Read-only Kubernetes audit - manifests, Helm values, and live cluster objects for selectors, probes, resources, security context, RBAC, disruption, and exposure.
 tools: read, grep, find, ls, bash
-model: opencode-go/gpt-6-luna
+model: litellm/deepseek
 thinking: medium
 advertise: true
 inheritGlobalContext: true

@@ -95,27 +95,27 @@
   },
   "subagents": {
     "defaultInheritGlobalContext": true,
-    "defaultModel": "opencode-go/deepseek-v4.1-flash",
+    "defaultModel": "litellm/deepseek",
     "defaultThinking": "medium",
     "agentOverrides": {
       "scout": {
-        "model": "opencode-go/qwen3.8-flash",
+        "model": "litellm/glm-5.4",
         "thinking": "low"
       },
       "worker": {
-        "model": "opencode-go/gpt-6-luna",
+        "model": "litellm/deepseek",
         "thinking": "medium"
       },
       "reviewer": {
-        "model": "opencode-go/gpt-6-luna",
+        "model": "litellm/deepseek",
         "thinking": "high"
       },
       "oracle": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "litellm/deepseek",
         "thinking": "high"
       },
       "researcher": {
-        "model": "opencode-go/gpt-6-luna",
+        "model": "litellm/deepseek",
         "thinking": "medium"
       }
     }

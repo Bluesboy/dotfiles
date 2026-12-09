@@ -2,7 +2,7 @@
 name: ansible-worker
 description: Ansible implementation agent for any repository - makes minimal playbook, role, and inventory edits and validates them with the project's own syntax and lint entry points.
 tools: read, write, edit, grep, find, ls, bash
-model: opencode-go/gpt-6-luna
+model: litellm/deepseek
 thinking: medium
 advertise: true
 inheritGlobalContext: true

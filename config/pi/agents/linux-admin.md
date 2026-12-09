@@ -2,7 +2,7 @@
 name: linux-admin
 description: Linux host and virtual machine engineer - diagnoses systemd, storage, networking, packages, logs, and libvirt/QEMU/KVM guests, then proposes or prepares reviewed changes.
 tools: read, write, edit, grep, find, ls, bash
-model: opencode-go/gpt-6-luna
+model: litellm/deepseek
 thinking: medium
 advertise: true
 inheritGlobalContext: true
