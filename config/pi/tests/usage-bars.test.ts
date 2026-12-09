@@ -10,10 +10,10 @@ import usageBars, { accountId, formatReset, gitIndicators, overlayParts, combine
 // Node's ESM resolver ignores NODE_PATH. Resolve the Pi TUI runtime via CJS.
 // Run with Pi's node_modules on NODE_PATH and Node >= 22.19.
 const require = createRequire(import.meta.url);
+const tuiUrl = pathToFileURL(require.resolve("@earendil-works/pi-tui")).href;
 registerHooks({
 	resolve(specifier, context, nextResolve) {
-		return nextResolve(specifier === "@earendil-works/pi-tui"
-			? pathToFileURL(require.resolve(specifier)).href : specifier, context);
+		return nextResolve(specifier === "@earendil-works/pi-tui" ? tuiUrl : specifier, context);
 	},
 });
 
@@ -157,9 +157,14 @@ async function harness(mode = "tui", colors = false, gitReader?: (cwd: string, s
 	const context = {
 		mode, hasUI: mode === "tui", cwd: "/test/project", model: { id: "test-model", provider: "opencode-go" },
 		modelRegistry: {
-			getAll: () => [{ provider: "openai-codex" }, { provider: "opencode-go" }],
-			isUsingOAuth: () => true,
-			getApiKeyForProvider: async () => "test-oauth-token",
+			getProviderAuth: async (provider: string) => {
+				assert.equal(provider, "openai-codex");
+				return { source: "OAuth", auth: { apiKey: "test-oauth-token" } };
+			},
+			getApiKeyForProvider: async (provider: string) => {
+				assert.equal(provider, "opencode-go");
+				return "test-console-token";
+			},
 		},
 		getContextUsage: () => ({ percent: 25, tokens: 50000 }),
 		sessionManager: {
@@ -224,7 +229,10 @@ test("one row shows context, output/input tokens, model with effort icon, path a
 		requests++;
 		assert.equal(options?.redirect, "error");
 		assert.ok(options?.signal);
-		return Response.json(String(url).includes("opencode") ? opencodeGo : openai);
+		const isOpenCode = String(url).includes("opencode");
+		assert.equal(new Headers(options?.headers).get("Authorization"),
+			isOpenCode ? "Bearer test-console-token" : "Bearer test-oauth-token");
+		return Response.json(isOpenCode ? opencodeGo : openai);
 	};
 	const ui = await harness("tui", true);
 	try {
@@ -367,7 +375,7 @@ test("missing credentials show a login hint instead of fabricated percentages", 
 	const context = {
 		mode: "tui", model: { provider: "opencode-go" },
 		modelRegistry: {
-			getAll: () => [{ provider: "openai-codex" }], isUsingOAuth: () => false,
+			getProviderAuth: async () => ({ source: "API key", auth: { apiKey: "not-an-oauth-token" } }),
 			getApiKeyForProvider: () => { throw new Error("the Console session is unavailable"); },
 		},
 		ui: { setStatus() {}, setFooter() {}, notify: (text: string) => statuses.push(text) },

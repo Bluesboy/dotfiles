@@ -6,8 +6,9 @@ import type { ContextUsage, ExtensionAPI, ExtensionContext } from "@earendil-wor
 import extension, { contextStatus } from "../extensions/context-status.ts";
 
 const require = createRequire(import.meta.url);
+const tuiUrl = pathToFileURL(require.resolve("@earendil-works/pi-tui")).href;
 registerHooks({ resolve(specifier, context, next) {
-	return next(specifier === "@earendil-works/pi-tui" ? pathToFileURL(require.resolve(specifier)).href : specifier, context);
+	return next(specifier === "@earendil-works/pi-tui" ? tuiUrl : specifier, context);
 } });
 
 test("context label formats usage and thresholds", () => {

@@ -177,11 +177,10 @@ export async function queryGitStatus(cwd: string, signal: AbortSignal): Promise<
 	return parseGitStatus(stdout);
 }
 
-async function piToken(ctx: ExtensionContext, provider: string): Promise<string | undefined> {
-	const model = ctx.modelRegistry.getAll().find((model) => model.provider === provider);
-	if (!model || !ctx.modelRegistry.isUsingOAuth(model)) return undefined;
-	// Pi owns refresh and locking; never refresh or rewrite CLI credentials ourselves.
-	return ctx.modelRegistry.getApiKeyForProvider(provider);
+async function codexToken(ctx: ExtensionContext): Promise<string | undefined> {
+	// Resolve the saved OAuth session independently of the model picker.
+	const credential = await ctx.modelRegistry.getProviderAuth("openai-codex");
+	return credential?.source === "OAuth" ? credential.auth.apiKey : undefined;
 }
 
 async function consoleToken(ctx: ExtensionContext): Promise<string | undefined> {
@@ -194,7 +193,7 @@ async function consoleToken(ctx: ExtensionContext): Promise<string | undefined> 
 
 async function requestHeaders(ctx: ExtensionContext, provider: Provider): Promise<Record<string, string> | undefined> {
 	// Pi owns OpenCode Console token refresh through the provider's auth hook.
-	const token = provider === "openai" ? await piToken(ctx, "openai-codex") : await consoleToken(ctx);
+	const token = provider === "openai" ? await codexToken(ctx) : await consoleToken(ctx);
 	if (!token) return undefined;
 	const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: "application/json" };
 	if (provider === "openai") {
