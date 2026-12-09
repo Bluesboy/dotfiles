@@ -7,6 +7,7 @@
     - billion-context
     - stylua
     - yamllint
+    - yamlfmt
 
   tasks:
   - name: "Create symlink for configuration directories"
@@ -213,6 +214,7 @@
       - python-black # Uncompromising Python code formatter
       - shellcheck # Shell script analysis tool
       - yamllint # Linter for YAML files
+      - yamlfmt # Formatter for YAML files
       state: present
     become: true
 

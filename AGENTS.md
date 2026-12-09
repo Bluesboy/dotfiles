@@ -54,6 +54,8 @@ make apply ANSIBLE_FLAGS="--check --diff"
 - Use double quotes for task names and file modes, for example `mode: "0644"`.
 - Keep comments ASCII.
 - Use `state: present` for package installation by default.
+- A block sequence must be indented exactly as much as its parent mapping key, so the `-` marker sits in the same column as the key. Never add any extra indentation for list items, and never indent a sequence under a key by two (or more) spaces. Example: `model_list:` at column 0 means `- model_name:` also at column 0.
+- Always run `yamlfmt` after editing YAML. The global config `~/.config/yamlfmt/.yamlfmt` sets `indentless_arrays: true`, so the formatter enforces the rule above. In this repository use `make yamlfmt` and `make yamlfmt-check`; `make check` runs the check.
 - Keep full system upgrades explicit; currently this is handled by `common.yaml`.
 - Use `become: true` only for tasks that need root.
 - Use `become_user: "{{ aur_builder_user }}"` for AUR package tasks.

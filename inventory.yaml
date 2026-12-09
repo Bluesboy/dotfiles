@@ -8,4 +8,3 @@ local:
     aur_helper: paru
     efi_disk: /dev/nvme0n1
     efi_partition: 1
-...

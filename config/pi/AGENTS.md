@@ -76,7 +76,9 @@
 
 ## YAML
 
-- Align block sequence markers with their parent mapping key; do not add an extra two-space indent to lists. More specific project instructions take precedence.
+- A block sequence must be indented exactly as much as its parent mapping key, so the `-` marker sits in the same column as the key. Never add any extra indentation for list items, and never indent a sequence under a key by two (or more) spaces. Example: `model_list:` at column 0 means `- model_name:` also at column 0.
+- After writing or editing any YAML file, run `yamlfmt` on it. The global config at `~/.config/yamlfmt/.yamlfmt` (source: `~/.dotfiles/config/yamlfmt/.yamlfmt`) sets `indentless_arrays: true`, so the formatter enforces the rule above instead of relying on hand alignment. Do not hand-align lists; let `yamlfmt` decide.
+- In `~/.dotfiles`, use `make yamlfmt` to format and `make yamlfmt-check` to verify. `make check` runs `yamlfmt-check`, so a hand-indented list fails the check. More specific project instructions take precedence.
 
 ## Safety
 
