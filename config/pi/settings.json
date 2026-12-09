@@ -6,7 +6,8 @@
     "opencode-go/*",
     "openrouter/**/*:free",
     "openrouter/free",
-    "litellm-codex/*"
+    "litellm-codex/*",
+    "litellm-staging/*"
   ],
   "defaultTools": [
     "+grep",

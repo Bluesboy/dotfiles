@@ -150,7 +150,8 @@
       "api": "openai-responses",
       "apiKey": "!pi auth print-bearer-token --provider openai-codex",
       "headers": {
-        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env"
+        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env",
+        "x-opencode-token": "!~/.local/share/opencode-console/cli/opencode-console token"
       },
       "compat": {
         "supportsReasoningEffort": true
@@ -210,6 +211,49 @@
           ],
           "contextWindow": 500000,
           "maxTokens": 128000
+        }
+      ]
+    },
+    "litellm-staging": {
+      "baseUrl": "http://127.0.0.1:4001/v1",
+      "api": "openai-responses",
+      "apiKey": "!pi auth print-bearer-token --provider openai-codex",
+      "headers": {
+        "x-litellm-api-key": "!awk -F= '$1 == \"LITELLM_MASTER_KEY\" {printf \"Bearer %s\\n\", substr($0, index($0, \"=\") + 1); exit}' ~/.config/litellm/litellm.env",
+        "x-opencode-token": "!~/.local/share/opencode-console/cli/opencode-console token"
+      },
+      "compat": {
+        "supportsReasoningEffort": true
+      },
+      "models": [
+        {
+          "id": "chatgpt-gpt-6.2-sol",
+          "name": "6.2 Sol (STG)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "chatgpt-gpt-6.1-terra",
+          "name": "6.1 Terra (STG)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 500000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "glm-5.3-flash",
+          "name": "GLM 5.3 Flash (STG)",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 131072
         }
       ]
     }
