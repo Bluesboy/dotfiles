@@ -1,11 +1,10 @@
 {
   "compress": {
-    "maxContextLimit": "40%",
+    "maxContextLimit": "45%",
     "externalSummary": {
       "enabled": true,
       "targets": [
-        "opencode-go/deepseek-v4.1-flash",
-        "opencode-go-anthropic/claude-haiku-5-5"
+        "litellm/deepseek"
       ],
       "budget": {
         "totalTimeoutMs": 600000,
@@ -17,22 +16,40 @@
     }
   },
   "providers": {
-    "opencode-go": {
+    "litellm": {
       "baseUrl": "http://127.0.0.1:4000/v1",
       "api": "openai",
-      "credentialRef": "opencode-go",
+      "credentialRef": "litellm",
       "models": {
-        "deepseek-v4.1-flash": {},
-        "glm-5.3-flash": {}
+        "deepseek": {
+          "contextWindow": 1000000,
+          "outputTokens": 16384
+        },
+        "glm-5.3": {
+          "contextWindow": 1000000,
+          "outputTokens": 16384
+        },
+        "glm-5.4": {
+          "contextWindow": 1000000,
+          "outputTokens": 16384
+        }
       }
     },
-    "opencode-go-anthropic": {
-      "baseUrl": "http://127.0.0.1:4000",
-      "api": "anthropic",
-      "credentialRef": "opencode-go",
+    "http://127.0.0.1:4000": {
+      "api": "openai",
       "models": {
-        "claude-haiku-5-5": {},
-        "qwen3.8-flash": {}
+        "deepseek": {
+          "context": 1000000,
+          "output": 16384
+        },
+        "glm-5.3": {
+          "context": 1000000,
+          "output": 16384
+        },
+        "glm-5.4": {
+          "context": 1000000,
+          "output": 16384
+        }
       }
     }
   },
