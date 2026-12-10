@@ -3,10 +3,7 @@
   "defaultModel": "chatgpt-gpt-6.1-terra",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "litellm/*",
-    "opencode-go/*",
-    "openrouter/**/*:free",
-    "openrouter/free"
+    "litellm/*"
   ],
   "defaultTools": [
     "+grep",
