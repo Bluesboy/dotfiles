@@ -527,6 +527,48 @@
       state: directory
       mode: "0755"
 
+  - name: "Create LiteLLM stack directory"
+    ansible.builtin.file:
+      # the compose stack lives beside the projects, not in this repository
+      path: "{{ ansible_facts['user_dir'] }}/Projects/litellm"
+      state: directory
+      mode: "0755"
+
+  - name: "Create the LiteLLM stack environment file"
+    ansible.builtin.copy:
+      # one file for compose settings and gateway secrets, kept with the stack.
+      # force: false, so real keys filled in by hand are never overwritten.
+      dest: "{{ ansible_facts['user_dir'] }}/Projects/litellm/.env"
+      content: |
+        POSTGRES_DB=litellm
+        POSTGRES_USER=litellm
+        POSTGRES_PASSWORD=
+        POSTGRES_PORT=5432
+        LITELLM_MASTER_KEY=sk-{{ lookup('password', '/dev/null length=64 chars=hexdigits') }}
+        SURPLUS_API_KEY=
+        SURPLUS_GLM_API_KEY=
+        REFUSELESS_API_KEY=
+      mode: "0600"
+      force: false
+    no_log: true
+
+  - name: "Read the stack environment file"
+    ansible.builtin.slurp:
+      src: "{{ ansible_facts['user_dir'] }}/Projects/litellm/.env"
+    register: litellm_stack_env
+    no_log: true
+
+  - name: "Add a master key when the stack environment file has none"
+    ansible.builtin.lineinfile:
+      # guarded: the password lookup mints a new value on every evaluation, so
+      # running this unconditionally would rotate the key on each make apply
+      path: "{{ ansible_facts['user_dir'] }}/Projects/litellm/.env"
+      regexp: "^LITELLM_MASTER_KEY="
+      line: "LITELLM_MASTER_KEY=sk-{{ lookup('password', '/dev/null length=64 chars=hexdigits') }}"
+      mode: "0600"
+    when: "'LITELLM_MASTER_KEY=' not in (litellm_stack_env.content | b64decode)"
+    no_log: true
+
   - name: "Remove the retired LiteLLM host install"
     ansible.builtin.file:
       # the gateway now runs from ~/Projects/litellm with its own config copy
@@ -537,50 +579,20 @@
     - effort_map.py
     - litellm-run.sh
 
+  - name: "Remove the retired LiteLLM secret files"
+    ansible.builtin.file:
+      # their contents moved into ~/Projects/litellm/.env
+      path: "{{ ansible_facts['user_dir'] }}/.config/litellm/{{ item }}"
+      state: absent
+    loop:
+    - litellm.env
+    - providers.env
+
   - name: "Remove the retired LiteLLM user unit"
     ansible.builtin.file:
       # superseded by the compose stack in ~/Projects/litellm
       path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/litellm.service"
       state: absent
-
-  - name: "Create LiteLLM environment file"
-    ansible.builtin.copy:
-      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/litellm.env"
-      content: |
-        LITELLM_MASTER_KEY=sk-{{ lookup('password', '/dev/null length=64 chars=hexdigits') }}
-      mode: "0600"
-      force: false
-    no_log: true
-
-  - name: "Read LiteLLM master key"
-    ansible.builtin.slurp:
-      src: "{{ ansible_facts['user_dir'] }}/.config/litellm/litellm.env"
-    register: litellm_env
-    no_log: true
-
-  - name: "Write billion-context summary credential store"
-    ansible.builtin.copy:
-      dest: "{{ ansible_facts['user_dir'] }}/.config/billion-context/billion-context.json.summary-credentials.json"
-      content: |
-        {{
-          {
-            'litellm': (litellm_env.content | b64decode
-              | regex_findall('(?m)^LITELLM_MASTER_KEY=(.*)$') | first)
-          } | to_nice_json
-        }}
-      mode: "0600"
-    no_log: true
-
-  - name: "Create LiteLLM provider secrets file"
-    ansible.builtin.copy:
-      dest: "{{ ansible_facts['user_dir'] }}/.config/litellm/providers.env"
-      content: |
-        SURPLUS_API_KEY=
-        SURPLUS_GLM_API_KEY=
-        REFUSELESS_API_KEY=
-      mode: "0600"
-      force: false
-    no_log: true
 
   - name: "Generate argocd fish completions"
     ansible.builtin.shell:
