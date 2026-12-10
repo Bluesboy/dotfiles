@@ -1,14 +1,12 @@
 {
-  "defaultProvider": "openrouter",
-  "defaultModel": "openrouter/free",
+  "defaultProvider": "litellm",
+  "defaultModel": "chatgpt-gpt-6.1-terra",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "litellm-codex/*",
+    "litellm/*",
     "opencode-go/*",
     "openrouter/**/*:free",
-    "openrouter/free",
-    "litellm/*",
-    "litellm-staging/*"
+    "openrouter/free"
   ],
   "defaultTools": [
     "+grep",
@@ -95,7 +93,7 @@
     "npm:pi-keep-secret",
     "npm:pi-provider-litellm"
   ],
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.9.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
