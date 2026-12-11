@@ -21,6 +21,7 @@
     "~/.dotfiles/config/pi/extensions/thinking-status.ts",
     "~/.dotfiles/config/pi/extensions/model-picker-shortcut.ts",
     "~/.dotfiles/config/pi/extensions/context-status.ts",
+    "~/.dotfiles/config/pi/extensions/litellm-skill-bodies.ts",
     "~/.dotfiles/config/pi/extensions/usage-bars-powerline.ts",
     "/home/bluesboy/.local/share/opencode-console/cli/pi-extension.js"
   ],
