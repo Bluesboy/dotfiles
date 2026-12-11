@@ -3,6 +3,9 @@
 - name: "Configure system bootloader"
   hosts: localhost
 
+  vars:
+    limine_efi_loader: '\EFI\limine\BOOTX64.EFI'
+
   tasks:
   # Limine bootloader
 
@@ -49,13 +52,37 @@
       mode: "0600"
     become: true
 
+  - name: "Install Limine EFI binary on ESP"
+    ansible.builtin.copy:
+      src: /usr/share/limine/BOOTX64.EFI
+      dest: /boot/EFI/limine/BOOTX64.EFI
+      remote_src: true
+      owner: root
+      group: root
+      mode: "0644"
+    become: true
+
+  - name: "Read EFI partition PARTUUID"
+    ansible.builtin.command:
+      cmd: lsblk -no PARTUUID {{ efi_disk }}p{{ efi_partition }}
+    register: limine_efi_partuuid
+    changed_when: false
+    become: true
+
   - name: "Check if Limine EFI entry already exists"
     ansible.builtin.command:
       cmd: efibootmgr
     register: limine_efi_entries
     changed_when: false
-    failed_when: false
     become: true
+
+  - name: "Determine whether a matching Limine EFI entry exists"
+    ansible.builtin.set_fact:
+      limine_efi_entry_missing: >-
+        {{ limine_efi_entries.stdout_lines
+           | select('search', (limine_efi_loader | regex_escape) ~ '(?:[0-9a-f]{8})?$')
+           | select('search', 'HD\(' ~ efi_partition ~ ',GPT,' ~ limine_efi_partuuid.stdout ~ ',')
+           | list | length == 0 }}
 
   - name: "Add Limine EFI boot entry"
     ansible.builtin.command:
@@ -66,6 +93,6 @@
         --part {{ efi_partition }}
         --label "Limine"
         --loader '\EFI\limine\BOOTX64.EFI'
-    when: "'Limine' not in limine_efi_entries.stdout"
+    when: limine_efi_entry_missing | bool
     changed_when: true
     become: true

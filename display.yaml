@@ -199,6 +199,14 @@
       key: /org/gnome/desktop/interface/gtk-enable-primary-paste
       value: "true"
 
+  - name: "Create .gnupg directory"
+    ansible.builtin.file:
+      path: "{{ ansible_facts['user_dir'] }}/.gnupg"
+      state: directory
+      mode: "0700"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+
   - name: "Symlink .gnupg configuration"
     ansible.builtin.file:
       src: "{{ playbook_dir }}/config/gnupg/gpg-agent.conf"
@@ -299,6 +307,14 @@
       src: "{{ playbook_dir }}/config/ai-usagebar/config.toml"
       dest: "{{ ansible_facts['user_dir'] }}/.config/ai-usagebar/config.toml"
       state: link
+
+  - name: "Create local bin directory"
+    ansible.builtin.file:
+      path: "{{ ansible_facts['user_dir'] }}/.local/bin"
+      state: directory
+      mode: "0755"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
 
   - name: "Symlink the ai-usagebar wrapper"
     ansible.builtin.file:

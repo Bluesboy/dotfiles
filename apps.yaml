@@ -224,7 +224,7 @@
       - thunderbird # Standalone mail and news reader from mozilla.org
       - thunderbird-i18n-ru # Russian language pack for Thunderbird
       - thunderbird-i18n-en-us # English (US) language pack for Thunderbird
-      state: latest
+      state: present
     become: true
 
   - name: "Install Postman"

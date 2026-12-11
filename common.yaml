@@ -48,13 +48,6 @@
       enabled: true
     become: true
 
-  - name: "Enable iwd"
-    ansible.builtin.systemd:
-      name: iwd
-      state: started
-      enabled: true
-    become: true
-
   - name: "Upgrade all packages"
     community.general.pacman:
       update_cache: true
@@ -161,6 +154,14 @@
       group: "{{ ansible_facts['user_gid'] }}"
     loop: "{{ fish_files.files | map(attribute='path') | sort }}"
 
+  - name: "Create local bin directory"
+    ansible.builtin.file:
+      path: "{{ ansible_facts['user_dir'] }}/.local/bin"
+      state: directory
+      mode: "0755"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+
   - name: "Create symlink for sesh starter"
     ansible.builtin.file:
       src: "{{ playbook_dir }}/config/sesh/sesh-project-start"
@@ -241,6 +242,13 @@
       - yazi # Blazing fast terminal file manager written in Rust, based on async I/O
       - zoxide # A smarter cd command for your terminal
       state: present
+    become: true
+
+  - name: "Enable iwd"
+    ansible.builtin.systemd:
+      name: iwd
+      state: started
+      enabled: true
     become: true
 
   - name: "Create reflector timer override directory"

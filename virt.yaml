@@ -6,6 +6,21 @@
     configs:
     - k9s
     - nix
+    podman_subid_files:
+    - /etc/subuid
+    - /etc/subgid
+    podman_subid_start: 100000
+    podman_subid_count: 65535
+    krew_plugins_base:
+    - config-import
+    - explore
+    - gke-credentials
+    - ice
+    - iexec
+    - kc
+    - neat
+    - stern
+    - tail
 
   tasks:
   - name: "Create symlink for configuration directories"
@@ -59,20 +74,77 @@
     become: true
     become_user: "{{ aur_builder_user }}"
 
-  - name: "Set subuids for Podman"
-    ansible.builtin.lineinfile:
-      path: "/etc/subuid"
-      regexp: "^{{ ansible_facts['user_id'] }}:"
-      line: "{{ ansible_facts['user_id'] }}:100000:65535"
-      backup: true
-    become: true
+  - name: "Read current subuid and subgid mappings"
+    ansible.builtin.slurp:
+      src: "{{ item }}"
+    loop: "{{ podman_subid_files }}"
+    register: podman_subid_files_raw
 
-  - name: "Set subgids for Podman"
+  - name: "Parse subuid and subgid mappings"
+    ansible.builtin.set_fact:
+      podman_subid_entries: >-
+        {%- set entries = [] -%}
+        {%- for item in podman_subid_files_raw.results -%}
+        {%- for line in (item.content | b64decode).splitlines() -%}
+        {%- set fields = line.strip().split(':') -%}
+        {%- if fields | length == 3 and fields[1] is match('[0-9]+') and fields[2] is match('[0-9]+') -%}
+        {%- set start = fields[1] | int -%}
+        {%- set own = fields[0] in [ansible_facts['user_id'], ansible_facts['user_uid'] | string] -%}
+        {%- set _ = entries.append({'file': item.item, 'name': fields[0], 'start': start, 'end': start + (fields[2] | int) - 1, 'own': own}) -%}
+        {%- endif -%}
+        {%- endfor -%}
+        {%- endfor -%}
+        {{ entries }}
+
+  - name: "Analyze subuid and subgid mappings"
+    ansible.builtin.set_fact:
+      podman_subid_report: >-
+        {%- set desired_start = podman_subid_start | int -%}
+        {%- set desired_end = desired_start + (podman_subid_count | int) - 1 -%}
+        {%- set report = {} -%}
+        {%- for path in podman_subid_files -%}
+        {%- set file_entries = podman_subid_entries | selectattr('file', 'equalto', path) -%}
+        {%- set own = file_entries | selectattr('own', 'equalto', true) | list -%}
+        {%- set others = file_entries | selectattr('own', 'equalto', false) | list -%}
+        {%- set existing_conflicts = [] -%}
+        {%- for entry in own -%}
+        {%- set _ = existing_conflicts.extend(others | selectattr('start', 'le', entry.end) | selectattr('end', 'ge', entry.start) | map(attribute='name')) -%}
+        {%- endfor -%}
+        {%- set desired_hits = others | selectattr('start', 'le', desired_end) | selectattr('end', 'ge', desired_start) -%}
+        {%- set _ = report.update({path: {'own': own, 'existing_conflicts': existing_conflicts | unique | sort,
+        'desired_conflicts': desired_hits | map(attribute='name') | list}}) -%}
+        {%- endfor -%}
+        {{ report }}
+
+  - name: "Fail on existing subuid and subgid conflicts"
+    ansible.builtin.assert:
+      that:
+      - item.value.existing_conflicts | length == 0
+      fail_msg: >-
+        Existing range of {{ ansible_facts['user_id'] }} in {{ item.key }} overlaps entries of
+        {{ item.value.existing_conflicts | join(', ') }}. Resolve the overlap manually; the file is left unchanged.
+      quiet: true
+    loop: "{{ podman_subid_report | dict2items }}"
+    loop_control:
+      label: "{{ item.key }}"
+
+  - name: "Verify the Podman subuid and subgid range is free"
+    ansible.builtin.assert:
+      that:
+      - podman_subid_report[item].own | length > 0 or podman_subid_report[item].desired_conflicts | length == 0
+      fail_msg: >-
+        Cannot add {{ ansible_facts['user_id'] }}:{{ podman_subid_start }}:{{ podman_subid_count }} to {{ item }}:
+        the range overlaps entries of {{ podman_subid_report[item].desired_conflicts | join(', ') }}. Resolve the conflict manually.
+      quiet: true
+    loop: "{{ podman_subid_files }}"
+
+  - name: "Set subuids and subgids for Podman"
     ansible.builtin.lineinfile:
-      path: "/etc/subgid"
-      regexp: "^{{ ansible_facts['user_id'] }}:"
-      line: "{{ ansible_facts['user_id'] }}:100000:65535"
+      path: "{{ item }}"
+      line: "{{ ansible_facts['user_id'] }}:{{ podman_subid_start }}:{{ podman_subid_count }}"
       backup: true
+    loop: "{{ podman_subid_files }}"
+    when: podman_subid_report[item].own | length == 0
     become: true
 
   - name: "Copy Docker Configuration file"
@@ -137,18 +209,22 @@
   - name: "Set the UNIX domain socket group ownership to libvirt"
     ansible.builtin.lineinfile:
       path: /etc/libvirt/libvirtd.conf
-      regexp: '^#unix_sock_group'
+      regexp: '^#?\s*unix_sock_group\s*='
       line: 'unix_sock_group = "libvirt"'
       state: present
     become: true
+    notify:
+    - "Restart libvirtd"
 
   - name: "Set the UNIX domain socket permissions"
     ansible.builtin.lineinfile:
       path: /etc/libvirt/libvirtd.conf
-      regexp: '^#unix_sock_rw_perms'
+      regexp: '^#?\s*unix_sock_rw_perms\s*='
       line: 'unix_sock_rw_perms = "0770"'
       state: present
     become: true
+    notify:
+    - "Restart libvirtd"
 
   - name: "Install Cockpit"
     community.general.pacman:
@@ -182,10 +258,18 @@
     become: true
     become_user: "{{ aur_builder_user }}"
 
+  - name: "Install Krew package"
+    community.general.pacman:
+      name:
+      - krew # Krew is the package manager for kubectl plugins
+      state: present
+    become: true
+
   - name: "Add kubevpn krew index"
     ansible.builtin.command:
       cmd: kubectl-krew index add kubevpn https://github.com/kubenetworks/kubevpn.git
       creates: "{{ ansible_facts['user_dir'] }}/.krew/index/kubevpn"
+    changed_when: true
 
   - name: "Install and sync Krew plugins"
     ansible.builtin.include_role:
@@ -194,30 +278,7 @@
       krew_bin_path: /usr/sbin/kubectl-krew
       krew_user: "{{ ansible_facts['user_id'] }}"
       krew_version: latest
-      krew_plugins:
-      - config-import
-      - explore
-      - gke-credentials
-      - ice
-      - iexec
-      - kc
-      - kubevpn/kubevpn
-      - neat
-      - stern
-      - tail
-
-  - name: "Preserve HOME for kubevpn root daemon via sudo"
-    ansible.builtin.copy:
-      dest: /etc/sudoers.d/kubevpn-home
-      content: |
-        # Preserve $HOME through `sudo --preserve-env=HOME` so kubevpn's root daemon
-        # writes its socket under the invoking user's ~/.kubevpn instead of /root/.kubevpn.
-        Defaults env_keep += "HOME"
-      owner: root
-      group: root
-      mode: "0440"
-      validate: "visudo -cf %s"
-    become: true
+      krew_plugins: "{{ krew_plugins_base + ['kubevpn/kubevpn'] }}"
 
   - name: "Configure groups for current user"
     ansible.builtin.user:
@@ -254,6 +315,12 @@
     become_user: "{{ aur_builder_user }}"
 
   handlers:
+  - name: "Restart libvirtd"
+    ansible.builtin.systemd:
+      name: libvirtd
+      state: restarted
+    become: true
+
   - name: "Generate minikube fish completions"
     ansible.builtin.shell:
       cmd: minikube completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/minikube.fish"

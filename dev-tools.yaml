@@ -402,27 +402,48 @@
 
   # Go toolchain
 
-  - name: 'Create "g" installer cache directory'
+  - name: 'Query latest "g" release'
+    ansible.builtin.uri:
+      url: https://api.github.com/repos/stefanmaric/g/releases/latest
+      headers:
+        Accept: application/vnd.github+json
+      return_content: true
+    register: g_release
+    changed_when: false
+    retries: 3
+    delay: 5
+
+  - name: 'Read latest "g" release version and checksum'
+    ansible.builtin.set_fact:
+      g_release_tag: "{{ g_release.json.tag_name }}"
+      g_release_assets: >-
+        {{ g_release.json.assets | default([]) | selectattr('name', 'equalto', 'g') | list }}
+      g_release_checksum: >-
+        {{ (g_release.json.assets | default([]) | selectattr('name', 'equalto', 'g') | list | map(attribute='digest') | first) | default('', true) }}
+
+  - name: 'Verify "g" release checksum is published'
+    ansible.builtin.assert:
+      that:
+      - g_release_tag is defined and g_release_tag | length > 0
+      - g_release_assets | length == 1
+      - g_release_checksum is match('^sha256:[0-9a-f]{64}$')
+      fail_msg: >-
+        Latest "g" release {{ g_release_tag }} does not provide exactly one asset named "g"
+        with a published sha256 digest (assets: {{ g_release_assets | map(attribute='name') | list }}).
+      quiet: true
+
+  - name: 'Create Go bin directory'
     ansible.builtin.file:
-      path: "{{ ansible_facts['user_dir'] }}/.cache"
+      path: "{{ ansible_facts['user_dir'] }}/go/bin"
       state: directory
       mode: "0755"
 
-  - name: 'Download "g" install script'
+  - name: 'Install "g"'
     ansible.builtin.get_url:
-      url: https://raw.githubusercontent.com/stefanmaric/g/master/bin/install
-      dest: "{{ ansible_facts['user_dir'] }}/.cache/g-install"
+      url: "https://github.com/stefanmaric/g/releases/download/{{ g_release_tag }}/g"
+      dest: "{{ ansible_facts['user_dir'] }}/go/bin/g"
+      checksum: "{{ g_release_checksum }}"
       mode: "0755"
-      force: true
-    changed_when: false
-
-  - name: 'Execute "g" install script'
-    ansible.builtin.command:
-      cmd: "{{ ansible_facts['user_dir'] }}/.cache/g-install -y"
-    register: g_install
-    changed_when: >-
-      'g has been successfully installed' in g_install.stdout
-      or 'g has been successfully upgraded' in g_install.stdout
 
   # Learning and documentation
 
