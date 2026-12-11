@@ -90,6 +90,11 @@
     "npm:pi-keep-secret",
     "npm:pi-provider-litellm"
   ],
+  "litellm": {
+    "mcp": {
+      "exposure": "deferred"
+    }
+  },
   "lastChangelogVersion": "1.9.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
