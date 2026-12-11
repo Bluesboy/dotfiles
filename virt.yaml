@@ -314,14 +314,23 @@
     become: true
     become_user: "{{ aur_builder_user }}"
 
+  - name: "Render minikube fish completions"
+    ansible.builtin.command:
+      cmd: minikube completion fish
+    register: minikube_fish_completions
+    changed_when: false
+
+  - name: "Install minikube fish completions"
+    ansible.builtin.copy:
+      content: "{{ minikube_fish_completions.stdout }}"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/fish/completions/minikube.fish"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0644"
+
   handlers:
   - name: "Restart libvirtd"
     ansible.builtin.systemd:
       name: libvirtd
       state: restarted
     become: true
-
-  - name: "Generate minikube fish completions"
-    ansible.builtin.shell:
-      cmd: minikube completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/minikube.fish"
-    changed_when: true

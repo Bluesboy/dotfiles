@@ -615,17 +615,44 @@
       path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/litellm.service"
       state: absent
 
-  - name: "Generate argocd fish completions"
-    ansible.builtin.shell:
-      cmd: argocd completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/argocd.fish"
-    changed_when: true
+  - name: "Render argocd fish completions"
+    ansible.builtin.command:
+      cmd: argocd completion fish
+    register: argocd_fish_completions
+    changed_when: false
 
-  - name: "Generate istioctl fish completions"
-    ansible.builtin.shell:
-      cmd: istioctl completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/istioctl.fish"
-    changed_when: true
+  - name: "Install argocd fish completions"
+    ansible.builtin.copy:
+      content: "{{ argocd_fish_completions.stdout }}"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/fish/completions/argocd.fish"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0644"
 
-  - name: "Generate cloud-sql-proxy fish completions"
-    ansible.builtin.shell:
-      cmd: cloud-sql-proxy completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/cloud-sql-proxy.fish"
-    changed_when: true
+  - name: "Render istioctl fish completions"
+    ansible.builtin.command:
+      cmd: istioctl completion fish
+    register: istioctl_fish_completions
+    changed_when: false
+
+  - name: "Install istioctl fish completions"
+    ansible.builtin.copy:
+      content: "{{ istioctl_fish_completions.stdout }}"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/fish/completions/istioctl.fish"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0644"
+
+  - name: "Render cloud-sql-proxy fish completions"
+    ansible.builtin.command:
+      cmd: cloud-sql-proxy completion fish
+    register: cloud_sql_proxy_fish_completions
+    changed_when: false
+
+  - name: "Install cloud-sql-proxy fish completions"
+    ansible.builtin.copy:
+      content: "{{ cloud_sql_proxy_fish_completions.stdout }}"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/fish/completions/cloud-sql-proxy.fish"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0644"

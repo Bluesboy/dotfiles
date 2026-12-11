@@ -48,17 +48,26 @@
       enabled: true
     become: true
 
-  - name: "Upgrade all packages"
-    community.general.pacman:
-      update_cache: true
-      upgrade: true
-    become: true
-    register: pacman_upgrade
+  - name: "Upgrade the system packages"
+    block:
+    - name: "Upgrade all packages"
+      community.general.pacman:
+        update_cache: true
+        upgrade: true
+      become: true
+      register: pacman_upgrade
 
-  - name: "Show upgraded packages"
-    ansible.builtin.debug:
-      msg: "{{ pacman_upgrade.packages | sort }}"
-    when: pacman_upgrade.packages | default([]) | length > 0
+    - name: "Show upgraded packages"
+      ansible.builtin.debug:
+        msg: "{{ pacman_upgrade.packages | sort }}"
+      when: pacman_upgrade.packages | default([]) | length > 0
+
+    rescue:
+    - name: "Report system upgrade failure"
+      ansible.builtin.fail:
+        msg: >-
+          System upgrade failed on {{ inventory_hostname }}:
+          {{ ansible_failed_result.msg | default('see the task output above') }}
 
   # kewlfft.aur.aur always prefixes the helper with "env LC_ALL=C LANGUAGE=C"
   # so it can parse the output, and that C locale leaks through paru into
@@ -178,71 +187,81 @@
       group: root
       mode: "0644"
     become: true
+    notify: "Reload udev rules"
 
-  - name: "Install common packages"
-    community.general.pacman:
-      name:
-      - 7zip # Command-line file archiver with high compression ratio
-      - atool # A script for managing file archives of various types
-      - atuin # Magical shell history
-      - bash-completion # Programmable completion for the bash shell
-      - bat # Cat clone with syntax highlighting and git integration
-      - bind # A complete, highly portable implementation of the DNS protocol
-      - btop # A monitor of system resources, bpytop ported to C++
-      - curl # It's fucking cURL, questions?
-      - difftastic # An experimental diff tool that compares files based on their syntax
-      - dua-cli # A tool to conveniently learn about the disk usage of directories, fast!
-      - dust # A more intuitive version of du in rust
-      - eza # ls replacement
-      - fd # Simple, fast and user-friendly alternative to find
-      - feh # Fast and light imlib2-based image viewer
-      - fish # Smart and user friendly shell intended mostly for interactive use
-      - fisher # A package manager for the fish shell
-      - forgejo-cli # CLI application for interacting with Forgejo
-      - fzf # Command-line fuzzy finder
-      - gdu # Fast disk usage analyzer
-      - git # The fast distributed version control system
-      - git-delta # A syntax-highlighting pager for git
-      - github-cli # The GitHub CLI
-      - go-yq # Portable command-line YAML processor
-      - hugo # Fast and Flexible Static Site Generator in Go
-      - impala # TUI for managing wifi
-      - iwd # Internet Wireless Daemon
-      - jq # Command-line JSON processor
-      - lazygit # Simple terminal UI for git commands
-      - less # A terminal based program for viewing text files
-      - lynx # A text browser for the World Wide Web
-      - man-db # A utility for reading man pages
-      - man-pages # Linux man pages
-      - mediainfo # Supplies technical and tag information about a video or audio file (CLI interface)
-      - navi # An interactive cheatsheet tool for the command-line
-      - neovim # Fork of Vim aiming to improve user experience, plugins, and GUIs
-      - nmap # Utility for network discovery and security auditing
-      - obsidian # A powerful knowledge base that works on top of a local folder of plain text Markdown files
-      - oha # Ohayou(おはよう), HTTP load generator, inspired by rakyll/hey with tui animationq
-      - openbsd-netcat # TCP/IP swiss army knife. OpenBSD variant.
-      - parallel # A shell tool for executing jobs in parallel
-      - pcmanfm # Extremely fast and lightweight file manager (GTK+ 3 version)
-      - rebuild-detector # Detects which packages need to be rebuilt
-      - reflector # A Python 3 module and script to retrieve and filter the latest Pacman mirror list.
-      - ripgrep # A search tool that combines the usability of ag with the raw speed of grep
-      - rsync #  A fast and versatile file copying tool for remote and local files
-      - smartmontools # Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives
-      - starship # The cross-shell prompt for astronauts
-      - testdisk # Checks and undeletes partitions + PhotoRec, signature based recovery tool
-      - tmux # A terminal multiplexer
-      - trash-cli # Command line trashcan (recycle bin) interface
-      - typst # A markup-based typesetting system for the sciences
-      - unarchiver # unar and lsar: Objective-C tools for uncompressing archive files
-      - unrar # The RAR uncompression program
-      - unzip # For extracting and viewing files in .zip archives
-      - websocat # Command-line client for web sockets, like netcat/curl/socat for ws://
-      - wget # Network utility to retrieve files from the Web
-      - which # A utility to show the full path of commands
-      - yazi # Blazing fast terminal file manager written in Rust, based on async I/O
-      - zoxide # A smarter cd command for your terminal
-      state: present
-    become: true
+  - name: "Install the common package set"
+    block:
+    - name: "Install common packages"
+      community.general.pacman:
+        name:
+        - 7zip # Command-line file archiver with high compression ratio
+        - atool # A script for managing file archives of various types
+        - atuin # Magical shell history
+        - bash-completion # Programmable completion for the bash shell
+        - bat # Cat clone with syntax highlighting and git integration
+        - bind # A complete, highly portable implementation of the DNS protocol
+        - btop # A monitor of system resources, bpytop ported to C++
+        - curl # It's fucking cURL, questions?
+        - difftastic # An experimental diff tool that compares files based on their syntax
+        - dua-cli # A tool to conveniently learn about the disk usage of directories, fast!
+        - dust # A more intuitive version of du in rust
+        - eza # ls replacement
+        - fd # Simple, fast and user-friendly alternative to find
+        - feh # Fast and light imlib2-based image viewer
+        - fish # Smart and user friendly shell intended mostly for interactive use
+        - fisher # A package manager for the fish shell
+        - forgejo-cli # CLI application for interacting with Forgejo
+        - fzf # Command-line fuzzy finder
+        - gdu # Fast disk usage analyzer
+        - git # The fast distributed version control system
+        - git-delta # A syntax-highlighting pager for git
+        - github-cli # The GitHub CLI
+        - go-yq # Portable command-line YAML processor
+        - hugo # Fast and Flexible Static Site Generator in Go
+        - impala # TUI for managing wifi
+        - iwd # Internet Wireless Daemon
+        - jq # Command-line JSON processor
+        - lazygit # Simple terminal UI for git commands
+        - less # A terminal based program for viewing text files
+        - lynx # A text browser for the World Wide Web
+        - man-db # A utility for reading man pages
+        - man-pages # Linux man pages
+        - mediainfo # Supplies technical and tag information about a video or audio file (CLI interface)
+        - navi # An interactive cheatsheet tool for the command-line
+        - neovim # Fork of Vim aiming to improve user experience, plugins, and GUIs
+        - nmap # Utility for network discovery and security auditing
+        - obsidian # A powerful knowledge base that works on top of a local folder of plain text Markdown files
+        - oha # Ohayou(おはよう), HTTP load generator, inspired by rakyll/hey with tui animationq
+        - openbsd-netcat # TCP/IP swiss army knife. OpenBSD variant.
+        - parallel # A shell tool for executing jobs in parallel
+        - pcmanfm # Extremely fast and lightweight file manager (GTK+ 3 version)
+        - rebuild-detector # Detects which packages need to be rebuilt
+        - reflector # A Python 3 module and script to retrieve and filter the latest Pacman mirror list.
+        - ripgrep # A search tool that combines the usability of ag with the raw speed of grep
+        - rsync #  A fast and versatile file copying tool for remote and local files
+        - smartmontools # Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives
+        - starship # The cross-shell prompt for astronauts
+        - testdisk # Checks and undeletes partitions + PhotoRec, signature based recovery tool
+        - tmux # A terminal multiplexer
+        - trash-cli # Command line trashcan (recycle bin) interface
+        - typst # A markup-based typesetting system for the sciences
+        - unarchiver # unar and lsar: Objective-C tools for uncompressing archive files
+        - unrar # The RAR uncompression program
+        - unzip # For extracting and viewing files in .zip archives
+        - websocat # Command-line client for web sockets, like netcat/curl/socat for ws://
+        - wget # Network utility to retrieve files from the Web
+        - which # A utility to show the full path of commands
+        - yazi # Blazing fast terminal file manager written in Rust, based on async I/O
+        - zoxide # A smarter cd command for your terminal
+        state: present
+      become: true
+
+    rescue:
+    - name: "Report common package installation failure"
+      ansible.builtin.fail:
+        msg: >-
+          Installing the common package set failed on {{ inventory_hostname }}:
+          {{ ansible_failed_result.msg | default('see the task output above') }}
 
   - name: "Enable iwd"
     ansible.builtin.systemd:
@@ -362,8 +381,22 @@
     become: true
     become_user: "{{ aur_builder_user }}"
 
+  - name: "Render sesh fish completions"
+    ansible.builtin.command:
+      cmd: sesh completion fish
+    register: sesh_fish_completions
+    changed_when: false
+
+  - name: "Install sesh fish completions"
+    ansible.builtin.copy:
+      content: "{{ sesh_fish_completions.stdout }}"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/fish/completions/sesh.fish"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0644"
+
   handlers:
-  - name: "Generate sesh fish completions"
-    ansible.builtin.shell:
-      cmd: sesh completion fish > "{{ ansible_facts['user_dir'] }}/.config/fish/completions/sesh.fish"
+  - name: "Reload udev rules"
+    ansible.builtin.command: udevadm control --reload
     changed_when: true
+    become: true
