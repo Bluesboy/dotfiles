@@ -60,6 +60,15 @@
     - subagent-config.json
     - models.json
 
+  - name: "Create default Pi automatic effort settings"
+    ansible.builtin.copy:
+      src: "{{ playbook_dir }}/config/pi/pi-auto.json"
+      dest: "{{ ansible_facts['user_dir'] }}/.pi/agent/pi-auto.json"
+      force: false # pi-auto rewrites this file when /auto changes the selector
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0600"
+
   - name: "Create symlink for Pi subagent definitions"
     ansible.builtin.file:
       src: "{{ playbook_dir }}/config/pi/agents"

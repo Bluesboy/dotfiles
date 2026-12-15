@@ -1,0 +1,8 @@
+{
+  "defaultEnabled": true,
+  "backend": {
+    "type": "classifier",
+    "provider": "litellm",
+    "id": "jev"
+  }
+}
