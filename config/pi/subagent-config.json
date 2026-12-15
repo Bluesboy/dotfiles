@@ -5,6 +5,6 @@
     "maxTasks": 6,
     "concurrency": 4
   },
-  "timeoutMs": 3600001,
+  "timeoutMs": 7200000,
   "artifactDir": "session"
 }
