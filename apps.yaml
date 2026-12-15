@@ -250,6 +250,13 @@
       state: present
     become: true
 
+  - name: "Install qBittorrent (headless)"
+    community.general.pacman:
+      name:
+      - qbittorrent-nox # Featureful BitTorrent client with a web UI, no GUI
+      state: present
+    become: true
+
   - name: "Install Cool Retro Term"
     community.general.pacman:
       name:
@@ -263,6 +270,79 @@
       groups: transmission
       append: true
     become: true
+
+  - name: "Create Transmission daemon systemd drop-in directory"
+    ansible.builtin.file:
+      path: /etc/systemd/system/transmission-daemon.service.d
+      state: directory
+      owner: root
+      group: root
+      mode: "0755"
+    become: true
+
+  - name: "Make files written by Transmission daemon group-writable"
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/transmission-daemon.service.d/umask.conf
+      content: |
+        [Service]
+        UMask=0002
+      owner: root
+      group: root
+      mode: "0644"
+    become: true
+    notify: "Reload systemd for Transmission daemon"
+
+  - name: "Check that the torrent storage is mounted"
+    ansible.builtin.stat:
+      path: /media/torrents
+    register: torrent_storage
+
+  - name: "Grant current user full access to existing torrent data"
+    ansible.posix.acl:
+      path: /media/torrents
+      entity: "{{ ansible_facts['user_id'] }}"
+      etype: user
+      permissions: rwX
+      recursive: true
+      state: present
+    become: true
+    when: torrent_storage.stat.exists and torrent_storage.stat.isdir
+
+  - name: "Grant current user full access to new torrent data"
+    ansible.posix.acl:
+      path: /media/torrents
+      entity: "{{ ansible_facts['user_id'] }}"
+      etype: user
+      permissions: rwX
+      default: true
+      recursive: true
+      state: present
+    become: true
+    when: torrent_storage.stat.exists and torrent_storage.stat.isdir
+
+  - name: "Create the user unit directory"
+    ansible.builtin.file:
+      path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user"
+      state: directory
+      mode: "0755"
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+
+  - name: "Symlink qBittorrent user unit"
+    ansible.builtin.file:
+      src: "{{ playbook_dir }}/config/systemd/user/qbittorrent-nox.service"
+      dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/qbittorrent-nox.service"
+      state: link
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+
+  - name: "Enable qBittorrent user service"
+    ansible.builtin.systemd_service:
+      name: qbittorrent-nox
+      enabled: true
+      state: started
+      scope: user
+      daemon_reload: true
 
   - name: "Install Stig"
     kewlfft.aur.aur:
@@ -279,3 +359,9 @@
       state: present
     become: true
     become_user: "{{ aur_builder_user }}"
+
+  handlers:
+  - name: "Reload systemd for Transmission daemon"
+    ansible.builtin.systemd_service:
+      daemon_reload: true
+    become: true

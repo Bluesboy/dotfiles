@@ -5,6 +5,8 @@ roles:
 
 collections:
 - name: community.general
+# ACL management
+- name: ansible.posix
 # AUR
 - name: kewlfft.aur
 # Install from github

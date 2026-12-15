@@ -1,0 +1,16 @@
+[Unit]
+Description=qBittorrent BitTorrent client (headless, web UI)
+Documentation=man:qbittorrent-nox(1)
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/media/torrents
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/qbittorrent-nox --webui-port=8080
+Restart=on-failure
+RestartSec=5
+UMask=0002
+
+[Install]
+WantedBy=default.target
