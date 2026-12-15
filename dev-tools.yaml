@@ -5,6 +5,7 @@
   vars:
     configs:
     - billion-context
+    - rex-rune
     - stylua
     - yamllint
     - yamlfmt
@@ -91,6 +92,39 @@
       state: present
     become: true
     become_user: "{{ aur_builder_user }}"
+
+  # Rex Rune (native client for the Rex terminal multiplexer)
+
+  - name: "Trust the Rex Rune package repository key"
+    community.general.pacman_key:
+      id: 4BC4B85F4AF37FA0D834B0B52B192F3817340BAB
+      url: https://pkg.shuv.dev/rex-linux-archive-key.asc
+      ensure_trusted: true
+      state: present
+    become: true
+
+  - name: "Configure the Rex Rune package repository"
+    ansible.builtin.copy:
+      src: "{{ playbook_dir }}/config/pacman/rex-linux.conf"
+      dest: /etc/pacman.d/rex-linux.conf
+      owner: root
+      group: root
+      mode: "0644"
+    become: true
+
+  - name: "Include the Rex Rune repository in pacman.conf"
+    ansible.builtin.lineinfile:
+      path: /etc/pacman.conf
+      regexp: "^Include = /etc/pacman.d/rex-linux\\.conf$"
+      line: "Include = /etc/pacman.d/rex-linux.conf"
+    become: true
+
+  - name: "Install Rex Rune"
+    community.general.pacman:
+      name: rex-rune-bin # Unofficial native Linux client for the Rex terminal multiplexer
+      state: present
+      update_cache: true
+    become: true
 
   # Python and notebooks
 

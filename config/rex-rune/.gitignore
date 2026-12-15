@@ -1,0 +1,4 @@
+# Written by rex-rune at runtime; keep only curated files in git.
+workspace.json
+workspace.json.lock
+update.json
