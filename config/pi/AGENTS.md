@@ -50,6 +50,27 @@
   expire: re-check before acting on them, and never let a writer child act on a
   note from an earlier session without verifying it first.
 
+## Memory
+
+- Long-term memory is Qdrant, reached through the LiteLLM MCP gateway: search with
+  `mcp__litellm__qdrant_qdrant_find`, write with `mcp__litellm__qdrant_qdrant_store`
+  (collection `mcp-memory`). Tools are exposed as `deferred`, so load them with
+  `tool_search` first.
+- Before investigating an area, search memory for what an earlier session already
+  established; search again before re-deriving a fact that took real work.
+- Store what will be needed again: a verified answer, a decision and its reason, a
+  host- or repo-specific quirk. Keep metadata short and stable: `project`, `area`,
+  `date`, `kind`.
+- The knowledge graph (`mcp__litellm__memory_*`) is for named entities and the
+  relations between them; Qdrant is for recall by meaning. Use the graph when the
+  question is about how things connect, not about what was written down.
+- `.pi/findings.md` stays the reviewable, repo-local record. When a fact matters
+  beyond one repository, write one line there and store the same fact in Qdrant.
+- Expiring facts (cluster state, service status, versions, disk usage) are stored
+  only with the date they were observed, and are re-checked before anyone acts.
+- Never store credentials, tokens, private keys, kubeconfigs, session files or
+  personal data; write the location of a secret, never its value.
+
 ## Workstation
 
 - Host: `king.deus.pro`, Arch Linux x86_64.
