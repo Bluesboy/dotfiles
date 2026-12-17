@@ -1,10 +1,10 @@
 {
   "toolActivation": "eager",
-  "maxSubagentDepth": 1,
+  "maxSubagentDepth": 2,
   "parallel": {
     "maxTasks": 6,
     "concurrency": 4
   },
-  "timeoutMs": 7200000,
+  "timeoutMs": 3600001,
   "artifactDir": "session"
 }

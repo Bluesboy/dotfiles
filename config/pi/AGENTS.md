@@ -15,11 +15,31 @@
 
 ## Delegation
 
-- Delegation is authorized: use a subagent when a task genuinely benefits from
-  a separate context, not to avoid thinking.
-- `scout` before reading an unfamiliar area in the main context; `worker` for
-  agreed implementation; a fresh `reviewer` before reporting non-trivial changes
-  as done; `oracle` when a decision is risky, irreversible, or contested.
+- This rule is itself the authorization the `subagent` tool description asks
+  for: delegation is permitted by project instruction.
+- Delegate when the task matches a row below. The row names the agent.
+
+  | situation | agent |
+  | --- | --- |
+  | an area this session has not read yet, or a change touching more than two files | `scout` |
+  | implementation already agreed with me | `worker` |
+  | a non-trivial change is ready to be reported as done | fresh `reviewer` |
+  | a decision that is risky, irreversible, or contested | `oracle` |
+  | any Ansible change | `ansible-reviewer` / `ansible-worker` |
+  | a live cluster, a manifest review, a manifest change | `k8s-viewer` / `k8s-auditor` / `k8s-worker` |
+  | systemd, storage, networking, packages, libvirt | `linux-admin` |
+  | Terraform/OpenTofu review, or module/backend/Stacks work | `terraform-reviewer` / `terraform-worker` |
+  | Headscale, tailnet routing, ACL policy, plain WireGuard | `tailscale-admin` |
+  | Remnawave, Xray/Reality, mihomo client configs | `remnawave-admin` |
+  | close reading of one research paper | `paper-xray` |
+  | Pi configuration, extensions, packages, SDK/RPC | `pi-agent` |
+  | web research | `researcher` |
+
+- Do not delegate: a one-file edit, a question about one symbol, a command whose
+  output is already in context, anything where the child would re-read what this
+  session already read. That waste is what the rule protects against.
+- If a row applies and you do the work yourself anyway, say in one line why. A
+  silent skip is invisible; a named one can be corrected.
 - `researcher` and `evidence-auditor` need `pi-web-access` in the child; without
   it, do web research in the main session instead.
 - `ansible-reviewer` / `ansible-worker` are repo-agnostic and also serve other
@@ -30,6 +50,22 @@
 - Host-level Linux and VM work (systemd, storage, networking, packages, libvirt/QEMU
   guests) goes to `linux-admin`; it diagnoses freely, but proposes privileged or
   destructive commands instead of running them.
+- Terraform: `terraform-reviewer` for a read-only review of modules, state, Stacks,
+  and style; `terraform-worker` to prepare file changes and the local validation.
+  Applying, importing, and state moves stay with me.
+- Mesh VPN and proxy stacks: `tailscale-admin` for Headscale/tailnet/DERP/WireGuard,
+  `remnawave-admin` for Remnawave/Xray/Reality/mihomo. Both diagnose freely and
+  propose privileged, subscription-affecting, or tunnel-breaking commands instead
+  of running them.
+- `paper-xray` reads one supplied paper only; it has no network access and marks
+  every claim as quoted, derived, or inferred.
+- `pi-agent` is for the harness itself: settings, providers, extensions, skills,
+  packages, SDK/RPC, sessions. It edits the `~/.dotfiles` source files, not the
+  symlinked copies under `~/.pi/agent`.
+- These agents read skill bodies through `get_skill`, which lives in an ambient
+  extension: a foreground child never loads it, so delegate to them as
+  background children (`async: true`). A foreground launch fails with
+  "child tools were unavailable: get_skill".
 - Fan out read-only agents only. Never run two writers on the same tree; give
   parallel implementation separate worktrees.
 - A child never inherits my authority: privileged, destructive, costly, or
