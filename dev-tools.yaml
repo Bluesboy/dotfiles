@@ -5,6 +5,7 @@
   vars:
     configs:
     - billion-context
+    - rex
     - rex-rune
     - stylua
     - yamllint
@@ -45,10 +46,19 @@
       group: "{{ ansible_facts['user_gid'] }}"
     loop:
     - AGENTS.md
+    - APPEND_SYSTEM.md
+    - antiloop.json
     - keybindings.json
     - settings.json
     - plan-mode-lite.json
     - new-model-picker.json
+    - extensions/billion-context.js
+    - extensions/thinking-status.ts
+    - extensions/auto-status.ts
+    - extensions/model-picker-shortcut.ts
+    - extensions/context-status.ts
+    - extensions/litellm-skill-bodies.ts
+    - extensions/usage-bars-powerline.ts
     - extensions/powerline-footer/theme.json
     - extensions/pi-keep-secret/config.json
     - themes/nord.json
@@ -65,6 +75,15 @@
       src: "{{ playbook_dir }}/config/pi/pi-auto.json"
       dest: "{{ ansible_facts['user_dir'] }}/.pi/agent/pi-auto.json"
       force: false # pi-auto rewrites this file when /auto changes the selector
+      owner: "{{ ansible_facts['user_uid'] }}"
+      group: "{{ ansible_facts['user_gid'] }}"
+      mode: "0600"
+
+  - name: "Create default Pi caveman settings"
+    ansible.builtin.copy:
+      src: "{{ playbook_dir }}/config/pi/caveman.json"
+      dest: "{{ ansible_facts['user_dir'] }}/.pi/agent/caveman.json"
+      force: false # pi-caveman rewrites this file from /caveman config
       owner: "{{ ansible_facts['user_uid'] }}"
       group: "{{ ansible_facts['user_gid'] }}"
       mode: "0600"
@@ -532,7 +551,6 @@
       - opencode-qwencode-oauth # Qwen OAuth authentication plugin for opencode with multi-account rotation
       - pi # AI coding agent for the terminal — minimal, extensible and optimized for tool use
       - qwen-code-bin # Open-source AI agent based on Gemini CLI by QwenLM
-      - rtk-bin # CLI proxy that reduces LLM token consumption by 60-90% on common dev commands
       use: "{{ aur_helper }}"
       state: present
     become: true
