@@ -2,7 +2,21 @@
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
     "litellm": {
-      "baseUrl": "http://127.0.0.1:4000/v1"
+      "baseUrl": "http://127.0.0.1:4000/v1",
+      "modelOverrides": {
+        "deepseek": {
+          "name": "deepseek"
+        },
+        "iceman-contributor-free": {
+          "name": "iceman-contributor-free"
+        },
+        "subq-savant-1.4-free": {
+          "name": "subq-savant-1.4-free"
+        },
+        "muse-ember-1.1-free": {
+          "name": "muse-ember-1.1-free"
+        }
+      }
     },
     "opencode-go": {
       "baseUrl": "https://opencode.ai/inference/go/openai/v1",
