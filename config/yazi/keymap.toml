@@ -10,13 +10,13 @@ desc = "cd back to the root of the current Git repository"
 
 [[mgr.prepend_keymap]]
 on = [ "<C-s>" ]
-run = 'shell tmux_term_pane.sh'
-desc = "cd back to the root of the current Git repository"
+run = 'plugin term-pane'
+desc = "Open or focus the Rex pane below yazi"
 
 [[mgr.prepend_keymap]]
 on = [ "<S-t>" ]
 run = 'plugin tmux-subpane'
-desc = "cd back to the root of the current Git repository"
+desc = "Open or focus the tmux pane below yazi"
 
 [[mgr.prepend_keymap]]
 on = [ "m" ]

@@ -1,5 +1,22 @@
 local function in_tmux()
-  return Command("tmux"):arg({ "list-panes" }):output().status.success
+  -- TMUX first: a tmux server may be running while yazi is not inside it (in
+  -- Rex, for instance), and the probe alone would then act on that server's
+  -- panes.
+  if os.getenv("TMUX") == nil then return false end
+
+  local out = Command("tmux"):arg({ "list-panes" }):output()
+  if out.status.success then return true end
+
+  -- TMUX is set but the server does not answer. Its socket can be deleted
+  -- while the server keeps running, and then no client can reach it again.
+  -- Say so, because the alternative is a key that silently does nothing.
+  ya.notify({
+    title = "Shift+T",
+    content = "tmux server does not answer: " .. (out.stderr or ""):gsub("%s+$", ""),
+    level = "error",
+    timeout = 5,
+  })
+  return false
 end
 
 -- Returns "term", "other", or nil (no second pane)

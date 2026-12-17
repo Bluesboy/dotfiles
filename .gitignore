@@ -8,6 +8,7 @@ btop.log
 config/yazi/plugins/*
 !/config/yazi/plugins/tmux-subpane.yazi/
 !/config/yazi/plugins/lazygit.yazi/
+!/config/yazi/plugins/term-pane.yazi/
 config/yazi/*.toml-*
 config/wezterm/tmp
 config/yazi/flavors/nord.yazi

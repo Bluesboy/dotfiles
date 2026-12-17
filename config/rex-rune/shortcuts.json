@@ -1,0 +1,5 @@
+{
+  "shortcuts": [
+    {"keys": "ctrl+shift+k", "action": "session.switch"}
+  ]
+}
