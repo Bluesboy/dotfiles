@@ -11,6 +11,7 @@ const POLL_MS = 120_000;
 const TIMEOUT_MS = 10_000;
 const WIDTH = 8;
 const POWERLINE_WIDTH = 24;
+const DEEPSEEK_TOKEN_LIMIT = 100_000_000;
 const ENDPOINTS = {
 	openai: "https://chatgpt.com/backend-api/wham/usage",
 	"opencode-go": "https://opencode.ai/zen/go/v1/usage",
@@ -103,6 +104,33 @@ export function combinedOverlayParts(short: number | undefined, weekly: number |
 		{ kind: "weekly" as const, text: text.slice(shortEnd, weeklyEnd) },
 		{ kind: "empty" as const, text: text.slice(weeklyEnd) },
 	].filter((part) => part.text.length > 0);
+}
+
+export type UsageKind = "chatgpt" | "deepseek" | "opencode-go";
+
+/** Maps the selected model id to the quota indicator it should show. */
+export function usageKind(modelId: string | undefined): UsageKind | undefined {
+	if (!modelId) return undefined;
+	const id = modelId.toLowerCase();
+	if (id.includes("deepseek")) return "deepseek";
+	if (id.startsWith("chatgpt") || id.includes("gpt-")) return "chatgpt";
+	return "opencode-go";
+}
+
+export function formatTokens(tokens: number): string {
+	if (!Number.isFinite(tokens) || tokens < 0) return "?";
+	if (tokens >= 1_000_000_000) return `${Number((tokens / 1_000_000_000).toFixed(1))}B`;
+	if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
+	if (tokens >= 1000) return `${Number((tokens / 1000).toFixed(1))}k`;
+	return `${Math.round(tokens)}`;
+}
+
+export function deepseekUsage(tokens: number, limit = DEEPSEEK_TOKEN_LIMIT): { percent: number; label: string } {
+	const safe = Number.isFinite(tokens) && tokens > 0 ? tokens : 0;
+	return {
+		percent: Math.min(100, safe / limit * 100),
+		label: `${formatTokens(safe)}/${formatTokens(limit)}`,
+	};
 }
 
 export function retryAt(value: string | null, now = Date.now()): number {
@@ -305,9 +333,28 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 		return parts.join(" ") + (stale ? theme.fg("warning", mode < 3 ? ` [${stale}]` : " !") : "");
 	}
 
+	function deepseekText(context: ExtensionContext): string {
+		let tokens = 0;
+		for (const entry of context.sessionManager.getBranch()) {
+			if (entry.type !== "message" || entry.message.role !== "assistant") continue;
+			const message = entry.message as typeof entry.message & { model?: string };
+			if (message.model && !message.model.toLowerCase().includes("deepseek")) continue;
+			const usage = message.usage;
+			tokens += usage.totalTokens ?? usage.input + usage.cacheRead + usage.cacheWrite + usage.output;
+		}
+		const { percent, label } = deepseekUsage(tokens);
+		const color = parseColor("#a3be8c");
+		const { filled, remaining } = overlayParts(percent, `${label} ${Math.floor(percent)}%`, POWERLINE_WIDTH);
+		const theme = context.ui.theme;
+		return (filled ? theme.style(filled, { fg: base, bg: color }) : "") +
+			(remaining ? theme.style(remaining, { fg: color, bg: mixColors(color, base, 0.75) }) : "");
+	}
+
 	function publishStatuses(context: ExtensionContext): void {
-		context.ui.setStatus("usage-openai", providerText("openai", 0, context));
-		context.ui.setStatus("usage-opencode-go", providerText("opencode-go", 0, context));
+		const kind = usageKind(context.model?.id);
+		context.ui.setStatus("usage-openai", kind === "chatgpt" ? providerText("openai", 0, context) : undefined);
+		context.ui.setStatus("usage-opencode-go", kind === "opencode-go" ? providerText("opencode-go", 0, context) : undefined);
+		context.ui.setStatus("usage-deepseek", kind === "deepseek" ? deepseekText(context) : undefined);
 	}
 
 	function installFooter(context: ExtensionContext): void {
@@ -361,7 +408,10 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 					let quotas = "", leftBase = fullLeft;
 					for (let mode = 0; mode <= 3; mode++) {
 						leftBase = mode < 3 ? fullLeft : compactLeft;
-						quotas = providerText("openai", mode, current, now) + theme.fg("dim", " │ ") + providerText("opencode-go", mode, current, now);
+						const kind = usageKind(current.model?.id);
+						quotas = kind === "deepseek" ? deepseekText(current)
+							: kind === "chatgpt" ? providerText("openai", mode, current, now)
+							: providerText("opencode-go", mode, current, now);
 						if (visibleWidth(leftBase + branchInfo) + 2 + visibleWidth(quotas) <= width) break;
 					}
 					quotas = truncateToWidth(quotas, Math.max(0, width - Math.min(8, visibleWidth(leftBase)) - 2));
@@ -470,6 +520,7 @@ export default async function (pi: ExtensionAPI, readGit = queryGitStatus, optio
 		if (statusOnly) {
 			ctx?.ui.setStatus("usage-openai", undefined);
 			ctx?.ui.setStatus("usage-opencode-go", undefined);
+			ctx?.ui.setStatus("usage-deepseek", undefined);
 			redraw = undefined;
 		} else {
 			ctx?.ui.setFooter(undefined);

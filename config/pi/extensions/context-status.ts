@@ -14,7 +14,7 @@ export function contextStatus(usage: ContextUsage | undefined, fallbackWindow?: 
 }
 
 /** Track width of the context bar; kept small so the quota bars keep their place. */
-export const CONTEXT_BAR_WIDTH = 14;
+export const CONTEXT_BAR_WIDTH = 20;
 
 export default async function (pi: ExtensionAPI): Promise<void> {
 	const { mixColors, parseColor } = await import("@earendil-works/pi-tui");

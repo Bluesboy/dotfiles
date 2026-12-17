@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import usageBars, { accountId, formatReset, gitIndicators, overlayParts, combinedOverlayParts, parseGitStatus, parseQuotas, queryGitStatus, retryAt, type GitStatus } from "../extensions/usage-bars.ts";
+import usageBars, { accountId, deepseekUsage, formatReset, formatTokens, gitIndicators, overlayParts, combinedOverlayParts, parseGitStatus, parseQuotas, queryGitStatus, retryAt, usageKind, type GitStatus } from "../extensions/usage-bars.ts";
 
 // Node's ESM resolver ignores NODE_PATH. Resolve the Pi TUI runtime via CJS.
 // Run with Pi's node_modules on NODE_PATH and Node >= 22.19.
@@ -95,6 +95,27 @@ test("reset countdown supports minutes, hours, days and expired windows", () => 
 	assert.equal(formatReset(now + 90000000, now), "1d1h");
 });
 
+test("selected model selects the quota kind", () => {
+	assert.equal(usageKind("chatgpt-gpt-6.1-terra"), "chatgpt");
+	assert.equal(usageKind("chatgpt-gpt-6.2-sol"), "chatgpt");
+	assert.equal(usageKind("deepseek"), "deepseek");
+	assert.equal(usageKind("deepseek-backup"), "deepseek");
+	assert.equal(usageKind("refuseless-deepseek-v4.1-flash-1214"), "deepseek");
+	assert.equal(usageKind("glm-5.3"), "opencode-go");
+	assert.equal(usageKind(undefined), undefined);
+});
+
+test("DeepSeek token bar measures session tokens against 100M", () => {
+	assert.equal(formatTokens(0), "0");
+	assert.equal(formatTokens(1500), "1.5k");
+	assert.equal(formatTokens(1_500_000), "1.5M");
+	assert.equal(formatTokens(100_000_000), "100M");
+	assert.equal(formatTokens(1_200_000_000), "1.2B");
+	assert.deepEqual(deepseekUsage(0), { percent: 0, label: "0/100M" });
+	assert.deepEqual(deepseekUsage(50_000_000), { percent: 50, label: "50M/100M" });
+	assert.deepEqual(deepseekUsage(250_000_000), { percent: 100, label: "250M/100M" });
+});
+
 test("429 backoff respects Retry-After and has a five-minute minimum", () => {
 	assert.equal(retryAt(null, now), now + 300000);
 	assert.equal(retryAt("10", now), now + 300000);
@@ -154,8 +175,9 @@ async function harness(mode = "tui", colors = false, gitReader?: (cwd: string, s
 	let command: Handler | undefined;
 	let render: ((width: number) => string[]) | undefined;
 	const notifications: string[] = [];
+	const model = { id: "chatgpt-test", provider: "litellm" };
 	const context = {
-		mode, hasUI: mode === "tui", cwd: "/test/project", model: { id: "test-model", provider: "opencode-go" },
+		mode, hasUI: mode === "tui", cwd: "/test/project", model,
 		modelRegistry: {
 			getProviderAuth: async (provider: string) => {
 				assert.equal(provider, "openai-codex");
@@ -210,6 +232,10 @@ async function harness(mode = "tui", colors = false, gitReader?: (cwd: string, s
 			thinkingLevel = level;
 			return handlers.get("thinking_level_select")!({}, context);
 		},
+		selectModel: (id: string) => {
+			model.id = id;
+			return handlers.get("model_select")!({ type: "model_select" }, context);
+		},
 		git: (result: GitStatus) => { gitResult = result; },
 		settled: async () => {
 			await handlers.get("agent_settled")!({ type: "agent_settled" }, context);
@@ -246,36 +272,33 @@ test("one row shows context, output/input tokens, model with effort icon, path a
 			assert.doesNotMatch(lines[0], /OpenAI|OpenCode|OAI|OCG|5h|7d|\bctx\b|\$/);
 			if (width >= 60) {
 				assert.equal([...lines[0]].length, width, "quotas end at the right edge");
-				assert.match(lines[0], /^ *25% +1\.5k\/6k +test-model ◈ medium.*6%.*80%.*│.*12%.*95%.*50%$/);
+				assert.match(lines[0], /^ *25% +1\.5k\/6k +chatgpt-test ◈ medium.*6%.*80%$/);
+				assert.doesNotMatch(lines[0], /12%|95%|50%/);
 			}
 			if (width >= 80) assert.match(lines[0], / main \+2 ~3 \?1 ↑2 ↓1 ≡4/);
 		}
 		const wide = stripVTControlCharacters(ui.lines(240)[0]);
 		assert.match(wide, /other status/);
-		assert.match(wide, /^ *25% +1\.5k\/6k +test-model ◈ medium +\/test\/project  main/);
+		assert.match(wide, /^ *25% +1\.5k\/6k +chatgpt-test ◈ medium +\/test\/project  main/);
 		assert.doesNotMatch(wide, /\(main\)/);
 		assert.match(wide, / main \+2 ~3 \?1 ↑2 ↓1 ≡4/);
 		assert.ok(ui.foreground.some(({ color, text }) => color === "success" && text === " +2"));
 		assert.ok(ui.foreground.some(({ color, text }) => color === "warning" && text === " ~3"));
-		assert.match(wide, /test-model.* {2,}1h +6%/);
-		assert.ok(ui.foreground.some(({ color, text }) => color === "text" && text === "test-model"));
+		assert.match(wide, /chatgpt-test.* {2,}1h +6%/);
+		assert.ok(ui.foreground.some(({ color, text }) => color === "text" && text === "chatgpt-test"));
 		assert.ok(ui.foreground.some(({ color, text }) => color === "text" && text.includes("/test/project")));
 		assert.ok(ui.foreground.some(({ color, text }) => color === "success" && text === "  main"));
 		assert.ok(ui.foreground.some(({ color, text }) => color === "muted" && text === " ◈ medium"));
 		assert.doesNotMatch(wide, /[█░↻]/);
 		assert.ok(ui.styled.some(({ background, color }) => background === "#88c0d0" && color === "#2e3440"), "filled quota inverts its foreground/background");
 		await ui.thinking("high");
-		assert.match(stripVTControlCharacters(ui.lines(80)[0]), /^ *25% +1\.5k\/6k +test-model ◈ high /);
+		assert.match(stripVTControlCharacters(ui.lines(80)[0]), /^ *25% +1\.5k\/6k +chatgpt-test ◈ high /);
 		assert.ok(ui.styled.some(({ background, color }) => background !== undefined && color === "#a3be8c"), "context percentage remains inside a colored track");
 		assert.equal(requests, 2, "effort change does not refetch fresh quotas");
 		assert.deepEqual(ui.lines(0), [""]);
 		assert.ok(ui.styled.some(({ text, color }) => text.includes("6%") && color === "#88c0d0"));
 		assert.ok(ui.styled.some(({ text, color }) => text.includes("80%") && color === "#81a1c1"));
-		assert.ok(ui.styled.some(({ text, color }) => text.includes("12%") && color === "#a3be8c"));
-		const weeklyGreen = ui.styled.find(({ text }) => text.includes("95%"))!.color;
-		assert.notEqual(weeklyGreen, "#a3be8c");
-		const [red, green, blue] = weeklyGreen.slice(1).match(/../g)!.map((value) => parseInt(value, 16));
-		assert.ok(green > red && red > blue, "weekly OpenCode Go hue stays in the green family");
+		assert.ok(ui.styled.some(({ text, color }) => text.includes("80%") && color === "#81a1c1"));
 	} finally {
 		await ui.stop();
 		globalThis.fetch = original;
@@ -407,26 +430,23 @@ test("Powerline mode publishes colored quotas, without owning the footer or poll
 		await ui.refresh();
 		assert.equal(requests, 2, "in-flight quota refreshes coalesce");
 		const openaiStatus = ui.statuses.get("usage-openai")!;
-		const opencodeGoStatus = ui.statuses.get("usage-opencode-go")!;
 		assert.match(openaiStatus, /\x1b\[/, "status retains ANSI coloring");
 		assert.match(stripVTControlCharacters(openaiStatus), /6% +1h.*\(80% +1d0h\)/);
-		assert.match(stripVTControlCharacters(opencodeGoStatus), /12% +1h.*\(95% +1d0h\)/);
-		for (const status of [openaiStatus, opencodeGoStatus]) {
-			const plain = stripVTControlCharacters(status);
-			assert.equal(plain.length, 24, "one shared 24-cell scale");
-			assert.match(plain.trim(), /^\d+% \d+[dhm].* \(\d+% \d+[dhm].*\)$/, "one centered label contains both windows");
-			assert.ok(Math.abs(plain.length - plain.trimEnd().length - (plain.length - plain.trimStart().length)) <= 1, "the complete label is centered");
-		}
-		const { colorToHex, mixColors, parseColor } = await import("@earendil-works/pi-tui");
-		for (const [bright, shortFill, weeklyFill] of [["#88c0d0", 1, 18], ["#a3be8c", 3, 20]] as const) {
-			const dark = colorToHex(mixColors(parseColor(bright), parseColor("#2e3440"), 0.3));
-			const brightness = (hex: string) => hex.slice(1).match(/../g)!.reduce((sum, part) => sum + parseInt(part, 16), 0);
-			assert.ok(brightness(dark) < brightness(bright), "weekly track is darker for each provider");
-			assert.ok(ui.styled.some(({ text, color, background }) => background === bright && color === "#2e3440" && text.length === shortFill), "short-window fill follows its own percentage");
-			assert.ok(ui.styled.some(({ text, color, background }) => background === dark && color === "#2e3440" && text.length === weeklyFill), "weekly fill follows its own percentage");
-		}
+		assert.equal(ui.statuses.get("usage-opencode-go"), undefined, "ChatGPT model hides the OpenCode Go quota");
+		assert.equal(stripVTControlCharacters(openaiStatus).length, 24, "one shared 24-cell scale");
+		assert.match(stripVTControlCharacters(openaiStatus).trim(), /^\d+% \d+[dhm].* \(\d+% \d+[dhm].*\)$/, "one centered label contains both windows");
+		assert.ok(ui.styled.some(({ text, color, background }) => background === "#88c0d0" && color === "#2e3440"), "filled quota inverts its foreground/background");
 		assert.ok(ui.styled.filter(({ text }) => text.includes("%")).every(({ background }) => background !== undefined), "percentages are rendered inside colored tracks, not outside");
-		assert.doesNotMatch(openaiStatus + opencodeGoStatus, /test-oauth-token|OpenAI|OpenCode/);
+		assert.doesNotMatch(openaiStatus, /test-oauth-token|OpenAI|OpenCode/);
+		await ui.selectModel("deepseek");
+		const deepseekStatus = ui.statuses.get("usage-deepseek")!;
+		assert.equal(ui.statuses.get("usage-openai"), undefined, "deepseek model hides the ChatGPT quota");
+		assert.match(stripVTControlCharacters(deepseekStatus), /\d+(?:\.\d+)?[kM]\/100M \d+% /);
+		assert.equal(stripVTControlCharacters(deepseekStatus).length, 24, "one shared 24-cell scale");
+		await ui.selectModel("glm-5.3");
+		assert.ok(ui.statuses.get("usage-opencode-go"), "other models show the OpenCode Go quota");
+		assert.equal(ui.statuses.get("usage-openai"), undefined);
+		assert.equal(ui.statuses.get("usage-deepseek"), undefined);
 		await ui.thinking("high");
 		assert.equal(requests, 2);
 		assert.equal(ui.gitReads(), 0);
@@ -453,11 +473,10 @@ test("Powerline mode exposes rate-limit errors and respects backoff", async () =
 		await ui.refresh();
 		await ui.refresh();
 		assert.equal(requests, 2);
-		for (const provider of ["openai", "opencode-go"]) {
-			const status = ui.statuses.get(`usage-${provider}`)!;
-			assert.match(status, /HTTP 429/);
-			assert.doesNotMatch(status, /\d+%/);
-		}
+		const status = ui.statuses.get("usage-openai")!;
+		assert.match(status, /HTTP 429/);
+		assert.doesNotMatch(status, /\d+%/);
+		assert.equal(ui.statuses.get("usage-opencode-go"), undefined);
 		assert.equal(ui.gitReads(), 0);
 	} finally { await ui.stop(); globalThis.fetch = original; }
 });
